@@ -1,0 +1,264 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-node-red"
+  },
+  "spec": {
+    "title": "Node-RED Automatisierung",
+    "url": "https://nodered.org",
+    "gitRepo": "https://nodered.org",
+    "author": "KI Unit",
+    "description": "Open-Source-Workfloweditor für HTTP, MQTT, Geräte- und Unternehmensschnittstellen mit abgesichertem Editor und HTTP-Endpunkten.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "automation"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-node-red-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-node-red-${{ random(8) }}"
+      },
+      "node_red_admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "node_red_credential_secret": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "node_red_admin_user": {
+        "description": "Administratorname",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      },
+      "tz": {
+        "description": "Zeitzone",
+        "type": "string",
+        "required": false,
+        "default": "Europe/Berlin"
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-node-red/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-node-red/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "NODE_RED_ADMIN_PASSWORD": "${{ defaults.node_red_admin_password }}",
+    "NODE_RED_CREDENTIAL_SECRET": "${{ defaults.node_red_credential_secret }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-data"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-node-red",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "node-red"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-node-red",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-node-red"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-node-red"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "node-red",
+            "image": "nodered/node-red:5.0.10@sha256:3622786c15b6f57f61bf1d0ece59d06a18b742c5c8955f588d189b6bee8dc97d",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.25",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "NODE_RED_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "NODE_RED_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "NODE_RED_CREDENTIAL_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "NODE_RED_CREDENTIAL_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "NODE_RED_ADMIN_USER",
+                "value": "admin"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p1880",
+                "containerPort": 1880,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/data"
+              }
+            ],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\numask 077\ncat > /data/kiunit-settings.js <<'JS'\nconst bcrypt = require(require.resolve('bcryptjs', {paths: ['/usr/src/node-red']}));\nconst username = process.env.NODE_RED_ADMIN_USER;\nconst password = process.env.NODE_RED_ADMIN_PASSWORD;\nconst credentialSecret = process.env.NODE_RED_CREDENTIAL_SECRET;\nif (!username || !password || !credentialSecret) throw new Error('Node-RED authentication secrets are required');\nconst passwordHash = bcrypt.hashSync(password, 12);\nmodule.exports = {\n  uiPort: 1880,\n  uiHost: '0.0.0.0',\n  credentialSecret,\n  adminAuth: { type: 'credentials', users: [{ username, password: passwordHash, permissions: '*' }] },\n  httpNodeAuth: { user: username, pass: passwordHash },\n  httpStaticAuth: { user: username, pass: passwordHash },\n  logging: { console: { level: 'info', metrics: false, audit: false } }\n};\nJS\nexec /usr/src/node-red/entrypoint.sh --settings /data/kiunit-settings.js\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 1880
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 1880
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-data"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-node-red"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-node-red"
+    },
+    "ports": [
+      {
+        "name": "p1880",
+        "port": 1880,
+        "targetPort": "p1880",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-node-red-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-node-red",
+                  "port": {
+                    "number": 1880
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
