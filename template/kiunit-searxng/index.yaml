@@ -1,0 +1,420 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-searxng"
+  },
+  "spec": {
+    "title": "SearXNG",
+    "url": "https://github.com/searxng/searxng",
+    "gitRepo": "https://github.com/searxng/searxng",
+    "author": "KI Unit",
+    "description": "Private Metasuche mit Weboberfläche und JSON-Suchergebnissen für eigene Anwendungen.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-searxng-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-searxng-${{ random(8) }}"
+      },
+      "kiunit_web_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "searxng_secret": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "kiunit_web_user": {
+        "description": "Zugang am geschützten Webportal",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      },
+      "searxng_base_url": {
+        "description": "Vollständige öffentliche HTTPS-Adresse",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-searxng/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-searxng/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "KIUNIT_WEB_PASSWORD": "${{ defaults.kiunit_web_password }}",
+    "SEARXNG_SECRET": "${{ defaults.searxng_secret }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "3Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cache"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "3Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "KIUNIT_WEB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_WEB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SEARXNG_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SEARXNG_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_UPSTREAM",
+                "value": "http://${{ defaults.app_name }}-backend:8080"
+              },
+              {
+                "name": "KIUNIT_WEB_USER",
+                "value": "admin"
+              },
+              {
+                "name": "SEARXNG_SETTINGS_PATH",
+                "value": "/etc/searxng/settings.yml"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\nKIUNIT_PASSWORD_HASH=\"$(caddy hash-password --plaintext \"$KIUNIT_WEB_PASSWORD\")\"\nexport KIUNIT_PASSWORD_HASH\ncat > /tmp/kiunit.Caddyfile <<'CADDY'\n{\n    admin off\n    auto_https off\n}\n:8080 {\n    basic_auth {\n        {$KIUNIT_WEB_USER} {$KIUNIT_PASSWORD_HASH}\n    }\n    reverse_proxy {$KIUNIT_UPSTREAM} {\n        flush_interval -1\n        header_up -Authorization\n        header_up X-Forwarded-Proto https\n    }\n}\nCADDY\nexec caddy run --config /tmp/kiunit.Caddyfile --adapter caddyfile\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-app",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-backend",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "backend"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-backend",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-backend"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-backend"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "backend",
+            "image": "searxng/searxng:latest@sha256:a20a461d9fc6b6ac3715291d8aa2b180ba0ce479a0663cbe068a5ee95e77f7b9",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "KIUNIT_WEB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_WEB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SEARXNG_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SEARXNG_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_UPSTREAM",
+                "value": "http://${{ defaults.app_name }}-backend:8080"
+              },
+              {
+                "name": "KIUNIT_WEB_USER",
+                "value": "admin"
+              },
+              {
+                "name": "SEARXNG_SETTINGS_PATH",
+                "value": "/etc/searxng/settings.yml"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/etc/searxng"
+              },
+              {
+                "name": "cache",
+                "mountPath": "/var/cache/searxng"
+              }
+            ],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\n/usr/local/searxng/.venv/bin/python - <<'PY'\nimport os,yaml\nfrom pathlib import Path\np=Path('/etc/searxng/settings.yml')\ncfg=yaml.safe_load(p.read_text()) if p.exists() else {'use_default_settings':True}\ncfg=cfg or {'use_default_settings':True}\ncfg.setdefault('server',{}).update(secret_key=os.environ['SEARXNG_SECRET'],limiter=False,public_instance=False,base_url=os.environ['SEARXNG_BASE_URL'])\ncfg.setdefault('search',{})['formats']=['html','json']\np.write_text(yaml.safe_dump(cfg,sort_keys=False))\nPY\nexec /usr/local/searxng/entrypoint.sh\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          },
+          {
+            "name": "cache",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-cache"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-backend"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-backend"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
