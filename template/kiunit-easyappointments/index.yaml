@@ -1,0 +1,644 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-easyappointments"
+  },
+  "spec": {
+    "title": "Easy!Appointments Terminbuchung",
+    "url": "https://easyappointments.org/",
+    "gitRepo": "https://easyappointments.org/",
+    "author": "KI Unit",
+    "description": "Online-Termine, Leistungen, Anbieter, Arbeitszeiten und Kunden lokal verwalten; Administrator wird automatisch ohne Demo-Kontakte angelegt.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-easyappointments-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-easyappointments-${{ random(8) }}"
+      },
+      "mysql_root_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mysql_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "kiunit_admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "base_url": {
+        "description": "Öffentliche HTTPS-URL",
+        "type": "string",
+        "required": true
+      },
+      "kiunit_admin_email": {
+        "description": "Administrator-/Firmen-E-Mail",
+        "type": "string",
+        "required": true
+      },
+      "kiunit_admin_username": {
+        "description": "Administratorname",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      },
+      "kiunit_admin_first_name": {
+        "description": "Vorname",
+        "type": "string",
+        "required": false,
+        "default": "System"
+      },
+      "kiunit_admin_last_name": {
+        "description": "Nachname",
+        "type": "string",
+        "required": false,
+        "default": "Administrator"
+      },
+      "kiunit_company_name": {
+        "description": "Firmenname",
+        "type": "string",
+        "required": false,
+        "default": "Meine Firma"
+      },
+      "language": {
+        "description": "Anwendungssprache",
+        "type": "string",
+        "required": false,
+        "default": "german"
+      },
+      "tz": {
+        "description": "Zeitzone",
+        "type": "string",
+        "required": false,
+        "default": "Europe/Berlin"
+      },
+      "mail_smtp_host": {
+        "description": "SMTP-Host",
+        "type": "string",
+        "required": false
+      },
+      "mail_smtp_port": {
+        "description": "SMTP-Port",
+        "type": "string",
+        "required": false,
+        "default": "587"
+      },
+      "mail_smtp_auth": {
+        "description": "SMTP-Authentifizierung",
+        "type": "boolean",
+        "required": false,
+        "default": "false"
+      },
+      "mail_smtp_user": {
+        "description": "SMTP-Benutzer",
+        "type": "string",
+        "required": false
+      },
+      "mail_smtp_pass": {
+        "description": "SMTP-Kennwort",
+        "type": "string",
+        "required": false
+      },
+      "mail_smtp_crypto": {
+        "description": "SMTP-Verschlüsselung",
+        "type": "string",
+        "required": false,
+        "default": "tls"
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-easyappointments/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-easyappointments/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MYSQL_ROOT_PASSWORD": "${{ defaults.mysql_root_password }}",
+    "MYSQL_PASSWORD": "${{ defaults.mysql_password }}",
+    "KIUNIT_ADMIN_PASSWORD": "${{ defaults.kiunit_admin_password }}",
+    "MAIL_SMTP_PASS": "${{ inputs.mail_smtp_pass }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-storage"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "3Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "3Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "alextselegidis/easyappointments:1.6.1@sha256:6d3a927dc16db11827018bcbc708e6ee7d4be7f577e5d0967e90a1b08b71e2e0",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "150m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAIL_SMTP_PASS",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAIL_SMTP_PASS"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "easyappointments"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "easyappointments"
+              },
+              {
+                "name": "DB_HOST",
+                "value": "${{ defaults.app_name }}-mariadb"
+              },
+              {
+                "name": "DB_NAME",
+                "value": "easyappointments"
+              },
+              {
+                "name": "DB_USERNAME",
+                "value": "easyappointments"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DEBUG_MODE",
+                "value": "FALSE"
+              },
+              {
+                "name": "GOOGLE_SYNC_FEATURE",
+                "value": "FALSE"
+              },
+              {
+                "name": "XDEBUG_MODE",
+                "value": "off"
+              },
+              {
+                "name": "KIUNIT_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "KIUNIT_ADMIN_FIRST_NAME",
+                "value": "System"
+              },
+              {
+                "name": "KIUNIT_ADMIN_LAST_NAME",
+                "value": "Administrator"
+              },
+              {
+                "name": "KIUNIT_COMPANY_NAME",
+                "value": "Meine Firma"
+              },
+              {
+                "name": "LANGUAGE",
+                "value": "german"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "MAIL_PROTOCOL",
+                "value": "smtp"
+              },
+              {
+                "name": "MAIL_SMTP_PORT",
+                "value": "587"
+              },
+              {
+                "name": "MAIL_SMTP_AUTH",
+                "value": "false"
+              },
+              {
+                "name": "MAIL_SMTP_CRYPTO",
+                "value": "tls"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p80",
+                "containerPort": 80,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/var/www/html/storage"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "set -eu\ncd /var/www/html\nmkdir -p storage/backups storage/cache storage/logs storage/sessions storage/uploads\nchown -R www-data:www-data storage\nphp <<'KIUNIT_CONFIG'\n<?php\n$values=[\n 'BASE_URL'=>getenv('BASE_URL'),'LANGUAGE'=>getenv('LANGUAGE') ?: 'german','DEBUG_MODE'=>false,\n 'DB_HOST'=>getenv('DB_HOST'),'DB_NAME'=>getenv('DB_NAME'),'DB_USERNAME'=>getenv('DB_USERNAME'),'DB_PASSWORD'=>getenv('DB_PASSWORD'),\n 'GOOGLE_SYNC_FEATURE'=>false,'GOOGLE_CLIENT_ID'=>'','GOOGLE_CLIENT_SECRET'=>'',\n];\nif (!filter_var($values['BASE_URL'],FILTER_VALIDATE_URL) || !str_starts_with($values['BASE_URL'],'https://')) {fwrite(STDERR,\"BASE_URL must be the complete HTTPS URL.\\n\");exit(1);}\n$text=\"<?php\\nclass Config {\\n\";\nforeach ($values as $key=>$value) {$text.='    const '.$key.' = '.var_export($value,true).\";\\n\";}\nfile_put_contents('/var/www/html/config.php',$text.\"}\\n\");\n$email=['useragent'=>'Easy!Appointments','protocol'=>getenv('MAIL_PROTOCOL') ?: 'smtp','mailtype'=>'html','smtp_debug'=>'0','smtp_auth'=>filter_var(getenv('MAIL_SMTP_AUTH') ?: 'false',FILTER_VALIDATE_BOOLEAN),'smtp_host'=>getenv('MAIL_SMTP_HOST') ?: '','smtp_user'=>getenv('MAIL_SMTP_USER') ?: '','smtp_pass'=>getenv('MAIL_SMTP_PASS') ?: '','smtp_crypto'=>getenv('MAIL_SMTP_CRYPTO') ?: 'tls','smtp_port'=>(int)(getenv('MAIL_SMTP_PORT') ?: '587'),'from_name'=>getenv('KIUNIT_COMPANY_NAME'),'from_address'=>getenv('KIUNIT_ADMIN_EMAIL'),'reply_to'=>getenv('KIUNIT_ADMIN_EMAIL'),'crlf'=>\"\\r\\n\",'newline'=>\"\\r\\n\"];\nfile_put_contents('/var/www/html/application/config/email.php',\"<?php defined('BASEPATH') or exit('No direct script access allowed');\\n\".'$config = '.var_export($email,true).\";\\n\");\n// Pin the public URL behind the TLS ingress, rather than deriving it from the internal HTTP hop.\nfile_put_contents('/var/www/html/application/config/config.php',\"\\n\".'$config[\\'base_url\\'] = Config::BASE_URL;' . \"\\n\".'$config[\\'cookie_secure\\'] = true;' . \"\\n\",FILE_APPEND);\nKIUNIT_CONFIG\nphp <<'KIUNIT_WAIT'\n<?php\n$deadline=time()+900;\nwhile (true) {\n    try {\n        $name=getenv('DB_DATABASE') ?: getenv('DB_NAME');\n        $pdo=new PDO('mysql:host='.getenv('DB_HOST').';port=3306;dbname='.$name.';charset=utf8mb4',getenv('DB_USERNAME'),getenv('DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>5]);\n        $pdo->query('SELECT 1');\n        break;\n    } catch (Throwable $e) {\n        if (time()>=$deadline) {fwrite(STDERR,\"Database did not become ready; inspect database credentials and readiness.\\n\");exit(1);}\n        sleep(5);\n    }\n}\nKIUNIT_WAIT\ncat > application/controllers/Kiunitbootstrap.php <<'KIUNIT_CONTROLLER'\n<?php defined('BASEPATH') or exit('No direct script access allowed');\n/** KI-Unit CLI-only setup. Removed before Apache starts. */\nclass Kiunitbootstrap extends EA_Controller\n{\n    public function __construct()\n    {\n        if (!is_cli()) {exit('CLI only');}\n        parent::__construct();\n        $this->load->library('instance');\n        $this->load->model('admins_model');\n        $this->load->model('settings_model');\n    }\n    public function index(): void\n    {\n        if ($this->db->table_exists('users') && $this->db->count_all('users')>0) {\n            echo \"Existing Easy!Appointments users and settings preserved.\\n\";\n            return;\n        }\n        if (!filter_var(getenv('KIUNIT_ADMIN_EMAIL'),FILTER_VALIDATE_EMAIL) || !getenv('KIUNIT_ADMIN_PASSWORD')) {throw new RuntimeException('First administrator configuration missing.');}\n        $this->instance->migrate();\n        $this->db->trans_begin();\n        try {\n            $this->admins_model->save([\n                'first_name'=>getenv('KIUNIT_ADMIN_FIRST_NAME'),'last_name'=>getenv('KIUNIT_ADMIN_LAST_NAME'),\n                'email'=>getenv('KIUNIT_ADMIN_EMAIL'),'phone_number'=>'',\n                'language'=>getenv('LANGUAGE'),'timezone'=>getenv('TZ'),\n                'settings'=>['username'=>getenv('KIUNIT_ADMIN_USERNAME'),'password'=>getenv('KIUNIT_ADMIN_PASSWORD'),'notifications'=>false,'calendar_view'=>CALENDAR_VIEW_DEFAULT],\n            ]);\n            setting(['company_name'=>getenv('KIUNIT_COMPANY_NAME'),'company_email'=>getenv('KIUNIT_ADMIN_EMAIL'),'company_link'=>getenv('BASE_URL'),'default_timezone'=>getenv('TZ')]);\n            if ($this->db->trans_status()===false) {throw new RuntimeException('Could not commit initial configuration.');}\n            $this->db->trans_commit();\n            echo \"Easy!Appointments first administrator created; no demo contacts or providers seeded.\\n\";\n        } catch (Throwable $e) {$this->db->trans_rollback();throw $e;}\n    }\n}\nKIUNIT_CONTROLLER\nphp index.php kiunitbootstrap index\nphp <<'KIUNIT_CHECK'\n<?php\n$pdo=new PDO('mysql:host='.getenv('DB_HOST').';dbname='.getenv('DB_NAME').';charset=utf8mb4',getenv('DB_USERNAME'),getenv('DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);\n// The image uses the documented ea_ table prefix. Fail closed if first setup did not persist an administrator.\nif ((int)$pdo->query(\"SELECT COUNT(*) FROM ea_users u JOIN ea_roles r ON u.id_roles=r.id WHERE r.slug='admin'\")->fetchColumn()<1) {fwrite(STDERR,\"Initial administrator was not created.\n\");exit(1);}\nKIUNIT_CHECK\nrm application/controllers/Kiunitbootstrap.php\nchown -R www-data:www-data storage\nexec apache2-foreground\n"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 80
+              },
+              "periodSeconds": 15,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 80
+              },
+              "periodSeconds": 15,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p80",
+        "port": 80,
+        "targetPort": "p80",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-mariadb",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "mariadb"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-mariadb",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-mariadb"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-mariadb"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "mariadb",
+            "image": "mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAIL_SMTP_PASS",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAIL_SMTP_PASS"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "easyappointments"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "easyappointments"
+              },
+              {
+                "name": "DB_HOST",
+                "value": "${{ defaults.app_name }}-mariadb"
+              },
+              {
+                "name": "DB_NAME",
+                "value": "easyappointments"
+              },
+              {
+                "name": "DB_USERNAME",
+                "value": "easyappointments"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DEBUG_MODE",
+                "value": "FALSE"
+              },
+              {
+                "name": "GOOGLE_SYNC_FEATURE",
+                "value": "FALSE"
+              },
+              {
+                "name": "XDEBUG_MODE",
+                "value": "off"
+              },
+              {
+                "name": "KIUNIT_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "KIUNIT_ADMIN_FIRST_NAME",
+                "value": "System"
+              },
+              {
+                "name": "KIUNIT_ADMIN_LAST_NAME",
+                "value": "Administrator"
+              },
+              {
+                "name": "KIUNIT_COMPANY_NAME",
+                "value": "Meine Firma"
+              },
+              {
+                "name": "LANGUAGE",
+                "value": "german"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "MAIL_PROTOCOL",
+                "value": "smtp"
+              },
+              {
+                "name": "MAIL_SMTP_PORT",
+                "value": "587"
+              },
+              {
+                "name": "MAIL_SMTP_AUTH",
+                "value": "false"
+              },
+              {
+                "name": "MAIL_SMTP_CRYPTO",
+                "value": "tls"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3306",
+                "containerPort": 3306,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/mysql"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-mariadb"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-mariadb"
+    },
+    "ports": [
+      {
+        "name": "p3306",
+        "port": 3306,
+        "targetPort": "p3306",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
