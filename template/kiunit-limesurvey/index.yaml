@@ -1,0 +1,588 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-limesurvey"
+  },
+  "spec": {
+    "title": "LimeSurvey Umfragen",
+    "url": "https://www.limesurvey.org/",
+    "gitRepo": "https://www.limesurvey.org/",
+    "author": "KI Unit",
+    "description": "Mitarbeiter-, Kunden- und Qualitätsbefragungen, Fragebögen und Auswertungen mit automatisch eingerichtetem lokalen Administrator.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-limesurvey-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-limesurvey-${{ random(8) }}"
+      },
+      "mysql_root_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mysql_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "public_url": {
+        "description": "Vollständige URL der Insula-Domain ohne Unterpfad, z. B. https://umfrage.firma.example",
+        "type": "string",
+        "required": true
+      },
+      "admin_email": {
+        "description": "Administrator-E-Mail",
+        "type": "string",
+        "required": true
+      },
+      "admin_user": {
+        "description": "Administratorname",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      },
+      "admin_name": {
+        "description": "Administrator-Anzeigename",
+        "type": "string",
+        "required": false,
+        "default": "Administrator"
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-limesurvey/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-limesurvey/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MYSQL_ROOT_PASSWORD": "${{ defaults.mysql_root_password }}",
+    "MYSQL_PASSWORD": "${{ defaults.mysql_password }}",
+    "ADMIN_PASSWORD": "${{ defaults.admin_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-uploads"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "martialblog/limesurvey:6.17.18-261119-apache@sha256:47a0e31b61b293aea7ded85b6a0e040ea375c8830653c99a8e43da74a87f8221",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "150m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "limesurvey"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "limesurvey"
+              },
+              {
+                "name": "DB_TYPE",
+                "value": "mysql"
+              },
+              {
+                "name": "DB_HOST",
+                "value": "${{ defaults.app_name }}-mariadb"
+              },
+              {
+                "name": "DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "DB_NAME",
+                "value": "limesurvey"
+              },
+              {
+                "name": "DB_USERNAME",
+                "value": "limesurvey"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DB_CHARSET",
+                "value": "utf8mb4"
+              },
+              {
+                "name": "DB_MYSQL_ENGINE",
+                "value": "InnoDB"
+              },
+              {
+                "name": "DB_TABLE_PREFIX",
+                "value": "lime_"
+              },
+              {
+                "name": "ADMIN_USER",
+                "value": "admin"
+              },
+              {
+                "name": "ADMIN_NAME",
+                "value": "Administrator"
+              },
+              {
+                "name": "HOST_INFO",
+                "value": "${{ inputs.public_url }}"
+              },
+              {
+                "name": "BASE_URL",
+                "value": ""
+              },
+              {
+                "name": "LISTEN_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "DEBUG",
+                "value": "0"
+              },
+              {
+                "name": "DEBUG_SQL",
+                "value": "0"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/kiunit-state"
+              },
+              {
+                "name": "uploads",
+                "mountPath": "/var/www/html/upload"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "set -eu\ncd /var/www/html\nphp <<'KIUNIT_WAIT'\n<?php\n$deadline=time()+900;\nwhile (true) {\n    try {\n        $name=getenv('DB_DATABASE') ?: getenv('DB_NAME');\n        $pdo=new PDO('mysql:host='.getenv('DB_HOST').';port=3306;dbname='.$name.';charset=utf8mb4',getenv('DB_USERNAME'),getenv('DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>5]);\n        $pdo->query('SELECT 1');\n        break;\n    } catch (Throwable $e) {\n        if (time()>=$deadline) {fwrite(STDERR,\"Database did not become ready; inspect database credentials and readiness.\\n\");exit(1);}\n        sleep(5);\n    }\n}\nKIUNIT_WAIT\nmkdir -p /kiunit-state/config\nif [ ! -L application/config ]; then\n  cp -an application/config/. /kiunit-state/config/\n  mv application/config /tmp/kiunit-image-config\n  ln -s /kiunit-state/config application/config\nfi\ncat > /tmp/kiunit-limesurvey-ready.php <<'KIUNIT_READY'\n<?php\n$pdo=new PDO('mysql:host='.getenv('DB_HOST').';dbname='.getenv('DB_NAME').';charset=utf8mb4',getenv('DB_USERNAME'),getenv('DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);\nif ((int)$pdo->query('SELECT COUNT(*) FROM lime_users')->fetchColumn()<1) {fwrite(STDERR,\"No LimeSurvey user exists after bootstrap.\\n\");exit(1);}\nKIUNIT_READY\nexec /usr/local/bin/entrypoint.sh /bin/sh -ec 'php application/commands/console.php updatedb >/dev/null; php /tmp/kiunit-limesurvey-ready.php; exec apache2-foreground'\n"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/index.php/admin/authentication/sa/login",
+                "port": 8080
+              },
+              "periodSeconds": 20,
+              "initialDelaySeconds": 120
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/index.php/admin/authentication/sa/login",
+                "port": 8080
+              },
+              "periodSeconds": 20,
+              "initialDelaySeconds": 120
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          },
+          {
+            "name": "uploads",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-uploads"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-mariadb",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "mariadb"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-mariadb",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-mariadb"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-mariadb"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "mariadb",
+            "image": "mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "limesurvey"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "limesurvey"
+              },
+              {
+                "name": "DB_TYPE",
+                "value": "mysql"
+              },
+              {
+                "name": "DB_HOST",
+                "value": "${{ defaults.app_name }}-mariadb"
+              },
+              {
+                "name": "DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "DB_NAME",
+                "value": "limesurvey"
+              },
+              {
+                "name": "DB_USERNAME",
+                "value": "limesurvey"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DB_CHARSET",
+                "value": "utf8mb4"
+              },
+              {
+                "name": "DB_MYSQL_ENGINE",
+                "value": "InnoDB"
+              },
+              {
+                "name": "DB_TABLE_PREFIX",
+                "value": "lime_"
+              },
+              {
+                "name": "ADMIN_USER",
+                "value": "admin"
+              },
+              {
+                "name": "ADMIN_NAME",
+                "value": "Administrator"
+              },
+              {
+                "name": "HOST_INFO",
+                "value": "${{ inputs.public_url }}"
+              },
+              {
+                "name": "BASE_URL",
+                "value": ""
+              },
+              {
+                "name": "LISTEN_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "DEBUG",
+                "value": "0"
+              },
+              {
+                "name": "DEBUG_SQL",
+                "value": "0"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3306",
+                "containerPort": 3306,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/mysql"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-mariadb"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-mariadb"
+    },
+    "ports": [
+      {
+        "name": "p3306",
+        "port": 3306,
+        "targetPort": "p3306",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
