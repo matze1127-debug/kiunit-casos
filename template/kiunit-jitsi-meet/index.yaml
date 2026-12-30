@@ -1,0 +1,969 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-jitsi-meet"
+  },
+  "spec": {
+    "title": "Jitsi Meet Videokonferenzen",
+    "url": "https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/",
+    "gitRepo": "https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/",
+    "author": "KI Unit",
+    "description": "Selbst gehostete Videokonferenzen mit vier Jitsi-Diensten. JVB benoetigt echten UDP-10000-Port samt Advertise-IP.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "communication"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-jitsi-meet-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-jitsi-meet-${{ random(8) }}"
+      },
+      "jicofo_auth_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "jvb_auth_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "jicofo_component_secret": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "jitsi_domain": {
+        "description": "Jitsi Domain ohne Protokoll",
+        "type": "string",
+        "required": true
+      },
+      "jvb_public_ip": {
+        "description": "Oeffentliche IP des UDP-10000-Endpunkts",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": true,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-jitsi-meet/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-jitsi-meet/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "JICOFO_AUTH_PASSWORD": "${{ defaults.jicofo_auth_password }}",
+    "JVB_AUTH_PASSWORD": "${{ defaults.jvb_auth_password }}",
+    "JICOFO_COMPONENT_SECRET": "${{ defaults.jicofo_component_secret }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "1Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-transcripts"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "1Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-prosody-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "1Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-jicofo-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "1Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-jvb-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "1Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "ghcr.io/jitsi/web:stable-11248-3@sha256:f2b3f749deb9b9d6d5b96cba50dc67f9c23a218af4fa13c63a7f17812ce4e147",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "JICOFO_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JVB_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JVB_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JICOFO_COMPONENT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_COMPONENT_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "PUBLIC_URL",
+                "value": "https://${{ inputs.jitsi_domain }}"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "XMPP_DOMAIN",
+                "value": "meet.jitsi"
+              },
+              {
+                "name": "XMPP_AUTH_DOMAIN",
+                "value": "auth.meet.jitsi"
+              },
+              {
+                "name": "XMPP_MUC_DOMAIN",
+                "value": "muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_INTERNAL_MUC_DOMAIN",
+                "value": "internal-muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_GUEST_DOMAIN",
+                "value": "guest.meet.jitsi"
+              },
+              {
+                "name": "XMPP_RECORDER_DOMAIN",
+                "value": "recorder.meet.jitsi"
+              },
+              {
+                "name": "JICOFO_AUTH_USER",
+                "value": "focus"
+              },
+              {
+                "name": "JVB_AUTH_USER",
+                "value": "jvb"
+              },
+              {
+                "name": "JVB_BREWERY_MUC",
+                "value": "jvbbrewery"
+              },
+              {
+                "name": "JVB_PORT",
+                "value": "10000"
+              },
+              {
+                "name": "JVB_ADVERTISE_IPS",
+                "value": "${{ inputs.jvb_public_ip }}"
+              },
+              {
+                "name": "ENABLE_AUTH",
+                "value": "0"
+              },
+              {
+                "name": "ENABLE_GUESTS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_XMPP_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_COLIBRI_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "DISABLE_HTTPS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_LETSENCRYPT",
+                "value": "0"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p80",
+                "containerPort": 80,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "web-config",
+                "mountPath": "/config"
+              },
+              {
+                "name": "web-transcripts",
+                "mountPath": "/usr/share/jitsi-meet/transcripts"
+              }
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 80
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 90
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 80
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 90
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "web-config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-web-config"
+            }
+          },
+          {
+            "name": "web-transcripts",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-web-transcripts"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p80",
+        "port": 80,
+        "targetPort": "p80",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-prosody",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "prosody"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-prosody",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-prosody"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-prosody"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "prosody",
+            "image": "ghcr.io/jitsi/prosody:stable-11248-3@sha256:3f1943334f2c07244d2f2ec582fa7b59e226d461ef97db267f0a92cbba13b968",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "JICOFO_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JVB_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JVB_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JICOFO_COMPONENT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_COMPONENT_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "PUBLIC_URL",
+                "value": "https://${{ inputs.jitsi_domain }}"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "XMPP_DOMAIN",
+                "value": "meet.jitsi"
+              },
+              {
+                "name": "XMPP_AUTH_DOMAIN",
+                "value": "auth.meet.jitsi"
+              },
+              {
+                "name": "XMPP_MUC_DOMAIN",
+                "value": "muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_INTERNAL_MUC_DOMAIN",
+                "value": "internal-muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_GUEST_DOMAIN",
+                "value": "guest.meet.jitsi"
+              },
+              {
+                "name": "XMPP_RECORDER_DOMAIN",
+                "value": "recorder.meet.jitsi"
+              },
+              {
+                "name": "JICOFO_AUTH_USER",
+                "value": "focus"
+              },
+              {
+                "name": "JVB_AUTH_USER",
+                "value": "jvb"
+              },
+              {
+                "name": "JVB_BREWERY_MUC",
+                "value": "jvbbrewery"
+              },
+              {
+                "name": "JVB_PORT",
+                "value": "10000"
+              },
+              {
+                "name": "JVB_ADVERTISE_IPS",
+                "value": "${{ inputs.jvb_public_ip }}"
+              },
+              {
+                "name": "ENABLE_AUTH",
+                "value": "0"
+              },
+              {
+                "name": "ENABLE_GUESTS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_XMPP_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_COLIBRI_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "DISABLE_HTTPS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_LETSENCRYPT",
+                "value": "0"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p5222",
+                "containerPort": 5222,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "prosody-config",
+                "mountPath": "/config"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "prosody-config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-prosody-config"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-prosody"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-prosody"
+    },
+    "ports": [
+      {
+        "name": "p5222",
+        "port": 5222,
+        "targetPort": "p5222",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-jicofo",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "jicofo"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-jicofo",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-jicofo"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-jicofo"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "jicofo",
+            "image": "ghcr.io/jitsi/jicofo:stable-11248-3@sha256:b934149573661e2d8e020e47bd81521263a7289de5fb38ba7da95d5b70933cd2",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "JICOFO_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JVB_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JVB_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JICOFO_COMPONENT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_COMPONENT_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "PUBLIC_URL",
+                "value": "https://${{ inputs.jitsi_domain }}"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "XMPP_DOMAIN",
+                "value": "meet.jitsi"
+              },
+              {
+                "name": "XMPP_AUTH_DOMAIN",
+                "value": "auth.meet.jitsi"
+              },
+              {
+                "name": "XMPP_MUC_DOMAIN",
+                "value": "muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_INTERNAL_MUC_DOMAIN",
+                "value": "internal-muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_GUEST_DOMAIN",
+                "value": "guest.meet.jitsi"
+              },
+              {
+                "name": "XMPP_RECORDER_DOMAIN",
+                "value": "recorder.meet.jitsi"
+              },
+              {
+                "name": "JICOFO_AUTH_USER",
+                "value": "focus"
+              },
+              {
+                "name": "JVB_AUTH_USER",
+                "value": "jvb"
+              },
+              {
+                "name": "JVB_BREWERY_MUC",
+                "value": "jvbbrewery"
+              },
+              {
+                "name": "JVB_PORT",
+                "value": "10000"
+              },
+              {
+                "name": "JVB_ADVERTISE_IPS",
+                "value": "${{ inputs.jvb_public_ip }}"
+              },
+              {
+                "name": "ENABLE_AUTH",
+                "value": "0"
+              },
+              {
+                "name": "ENABLE_GUESTS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_XMPP_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_COLIBRI_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "DISABLE_HTTPS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_LETSENCRYPT",
+                "value": "0"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "jicofo-config",
+                "mountPath": "/config"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "jicofo-config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-jicofo-config"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-jvb",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "jvb"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-jvb",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-jvb"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-jvb"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "jvb",
+            "image": "ghcr.io/jitsi/jvb:stable-11248-3@sha256:d8e100c3573d0935aaa93b02daaa7f74d172042f2518c5f7e6036125c1d4ba7e",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "JICOFO_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JVB_AUTH_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JVB_AUTH_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "JICOFO_COMPONENT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JICOFO_COMPONENT_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "PUBLIC_URL",
+                "value": "https://${{ inputs.jitsi_domain }}"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "XMPP_DOMAIN",
+                "value": "meet.jitsi"
+              },
+              {
+                "name": "XMPP_AUTH_DOMAIN",
+                "value": "auth.meet.jitsi"
+              },
+              {
+                "name": "XMPP_MUC_DOMAIN",
+                "value": "muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_INTERNAL_MUC_DOMAIN",
+                "value": "internal-muc.meet.jitsi"
+              },
+              {
+                "name": "XMPP_GUEST_DOMAIN",
+                "value": "guest.meet.jitsi"
+              },
+              {
+                "name": "XMPP_RECORDER_DOMAIN",
+                "value": "recorder.meet.jitsi"
+              },
+              {
+                "name": "JICOFO_AUTH_USER",
+                "value": "focus"
+              },
+              {
+                "name": "JVB_AUTH_USER",
+                "value": "jvb"
+              },
+              {
+                "name": "JVB_BREWERY_MUC",
+                "value": "jvbbrewery"
+              },
+              {
+                "name": "JVB_PORT",
+                "value": "10000"
+              },
+              {
+                "name": "JVB_ADVERTISE_IPS",
+                "value": "${{ inputs.jvb_public_ip }}"
+              },
+              {
+                "name": "ENABLE_AUTH",
+                "value": "0"
+              },
+              {
+                "name": "ENABLE_GUESTS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_XMPP_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_COLIBRI_WEBSOCKET",
+                "value": "1"
+              },
+              {
+                "name": "DISABLE_HTTPS",
+                "value": "1"
+              },
+              {
+                "name": "ENABLE_LETSENCRYPT",
+                "value": "0"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p10000",
+                "containerPort": 10000,
+                "protocol": "UDP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "jvb-config",
+                "mountPath": "/config"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "jvb-config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-jvb-config"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-jvb"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-jvb"
+    },
+    "ports": [
+      {
+        "name": "p10000",
+        "port": 10000,
+        "targetPort": "p10000",
+        "protocol": "UDP"
+      }
+    ]
+  }
+}
