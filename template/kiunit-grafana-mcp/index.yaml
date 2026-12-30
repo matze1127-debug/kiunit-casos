@@ -51,7 +51,10 @@
   "apiVersion": "v1",
   "kind": "Secret",
   "metadata": {
-    "name": "${{ defaults.app_name }}-secrets"
+    "name": "${{ defaults.app_name }}-secrets",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "type": "Opaque",
   "stringData": {
@@ -67,7 +70,8 @@
     "name": "${{ defaults.app_name }}-app",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "app"
+      "app.kubernetes.io/name": "app",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -159,7 +163,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-app"
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
