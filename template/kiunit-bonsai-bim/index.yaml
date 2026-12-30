@@ -1,0 +1,247 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-bonsai-bim"
+  },
+  "spec": {
+    "title": "Bonsai BIM (Blender-IFC)",
+    "url": "https://bonsaibim.org/",
+    "gitRepo": "https://bonsaibim.org/",
+    "author": "KI Unit",
+    "description": "BIM und TGA in der Browser-Desktop-Oberflaeche. BONSAI muss in eigenem Blender-Image installiert sein; vor Produktivfreigabe Image bauen und Add-on testen.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-bonsai-bim-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-bonsai-bim-${{ random(8) }}"
+      },
+      "password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "custom_user": {
+        "description": "Desktop-Anmeldename",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      }
+    },
+    "draft": true,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-bonsai-bim/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-bonsai-bim/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "PASSWORD": "${{ defaults.password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-bonsai",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "bonsai"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-bonsai",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-bonsai"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-bonsai"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "bonsai",
+            "image": "ghcr.io/REPLACE_OWNER/kiunit-bonsai-bim:BUILD_REQUIRED",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "CUSTOM_USER",
+                "value": "admin"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "PUID",
+                "value": "1000"
+              },
+              {
+                "name": "PGID",
+                "value": "1000"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3000",
+                "containerPort": 3000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/config"
+              }
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 3000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 90
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 3000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 90
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-bonsai"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-bonsai"
+    },
+    "ports": [
+      {
+        "name": "p3000",
+        "port": 3000,
+        "targetPort": "p3000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-bonsai-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-bonsai",
+                  "port": {
+                    "number": 3000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
