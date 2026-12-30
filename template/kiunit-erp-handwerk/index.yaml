@@ -2,7 +2,7 @@
   "apiVersion": "app.sealos.io/v1",
   "kind": "Template",
   "metadata": {
-    "name": "kiunit-erp-kalkulationsprogramm_db"
+    "name": "kiunit-erp-handwerk"
   },
   "spec": {
     "title": "ERP-Handwerk",
@@ -18,29 +18,21 @@
     "defaults": {
       "app_name": {
         "type": "string",
-        "value": "kiunit-erp-kalkulationsprogramm_db-${{ random(6) }}"
+        "value": "kiunit-erp-handwerk-${{ random(6) }}"
       },
       "app_host": {
         "type": "string",
-        "value": "kiunit-erp-kalkulationsprogramm_db-${{ random(8) }}"
+        "value": "kiunit-erp-handwerk-${{ random(8) }}"
       },
       "postgres_password": {
-        "type": "string",
-        "value": "${{ random(32) }}"
-      },
-      "postgres_password": {
-        "type": "string",
-        "value": "${{ random(32) }}"
-      },
-      "app_secret": {
         "type": "string",
         "value": "${{ random(32) }}"
       }
     },
     "inputs": {},
     "draft": true,
-    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-erp-kalkulationsprogramm_db/README.md",
-    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-erp-kalkulationsprogramm_db/icon.png"
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-erp-handwerk/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-erp-handwerk/icon.png"
   }
 }
 ---
@@ -55,9 +47,7 @@
   },
   "type": "Opaque",
   "stringData": {
-    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}",
-    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}",
-    "APP_DB_PASS": "${{ defaults.app_secret }}"
+    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}"
   }
 }
 ---
@@ -133,7 +123,7 @@
         "containers": [
           {
             "name": "app",
-            "image": "ghcr.io/REPLACE_OWNER/kiunit-erp-kalkulationsprogramm_db:BUILD_REQUIRED",
+            "image": "ghcr.io/matze1127-debug/kiunit-erp-handwerk:latest",
             "imagePullPolicy": "IfNotPresent",
             "resources": {
               "requests": {
@@ -143,51 +133,29 @@
             },
             "env": [
               {
-                "name": "POSTGRES_PASSWORD",
-                "valueFrom": {
-                  "secretKeyRef": {
-                    "name": "${{ defaults.app_name }}-secrets",
-                    "key": "POSTGRES_PASSWORD"
-                  }
-                }
+                "name": "APP_DB_URL",
+                "value": "jdbc:postgresql://${{ defaults.app_name }}-database:5432/kalkulationsprogramm_db"
               },
               {
-                "name": "POSTGRES_PASSWORD",
-                "valueFrom": {
-                  "secretKeyRef": {
-                    "name": "${{ defaults.app_name }}-secrets",
-                    "key": "POSTGRES_PASSWORD"
-                  }
-                }
+                "name": "APP_DB_USER",
+                "value": "erp_user"
               },
               {
                 "name": "APP_DB_PASS",
                 "valueFrom": {
                   "secretKeyRef": {
                     "name": "${{ defaults.app_name }}-secrets",
-                    "key": "APP_DB_PASS"
+                    "key": "POSTGRES_PASSWORD"
                   }
                 }
               },
               {
-                "name": "POSTGRES_DB",
-                "value": "kalkulationsprogramm_db"
-              },
-              {
-                "name": "POSTGRES_USER",
-                "value": "kalkulationsprogramm_db"
-              },
-              {
-                "name": "APP_DB_URL",
-                "value": "jdbc:postgresql://${{ defaults.app_name }}-database:5432/kalkulationsprogramm_db"
-              },
-              {
-                "name": "APP_DB_USER",
-                "value": "kalkulationsprogramm_db"
-              },
-              {
                 "name": "TZ",
                 "value": "Europe/Berlin"
+              },
+              {
+                "name": "SPRING_PROFILES_ACTIVE",
+                "value": "docker"
               }
             ],
             "ports": [
@@ -200,7 +168,13 @@
             "volumeMounts": [
               {
                 "name": "data",
-                "mountPath": "/app/data"
+                "mountPath": "/app/uploads",
+                "subPath": "uploads"
+              },
+              {
+                "name": "data",
+                "mountPath": "/app/logs",
+                "subPath": "logs"
               }
             ],
             "readinessProbe": {
@@ -225,6 +199,18 @@
             "persistentVolumeClaim": {
               "claimName": "${{ defaults.app_name }}-data"
             }
+          }
+        ],
+        "initContainers": [
+          {
+            "name": "wait-for-postgres",
+            "image": "postgres:16",
+            "imagePullPolicy": "IfNotPresent",
+            "command": [
+              "sh",
+              "-c",
+              "until pg_isready -h ${{ defaults.app_name }}-database -p 5432 -U erp_user -d kalkulationsprogramm_db; do echo waiting for postgres; sleep 2; done"
+            ]
           }
         ]
       }
@@ -346,47 +332,25 @@
             },
             "env": [
               {
-                "name": "POSTGRES_PASSWORD",
-                "valueFrom": {
-                  "secretKeyRef": {
-                    "name": "${{ defaults.app_name }}-secrets",
-                    "key": "POSTGRES_PASSWORD"
-                  }
-                }
-              },
-              {
-                "name": "POSTGRES_PASSWORD",
-                "valueFrom": {
-                  "secretKeyRef": {
-                    "name": "${{ defaults.app_name }}-secrets",
-                    "key": "POSTGRES_PASSWORD"
-                  }
-                }
-              },
-              {
-                "name": "APP_DB_PASS",
-                "valueFrom": {
-                  "secretKeyRef": {
-                    "name": "${{ defaults.app_name }}-secrets",
-                    "key": "APP_DB_PASS"
-                  }
-                }
-              },
-              {
                 "name": "POSTGRES_DB",
                 "value": "kalkulationsprogramm_db"
               },
               {
                 "name": "POSTGRES_USER",
-                "value": "kalkulationsprogramm_db"
+                "value": "erp_user"
               },
               {
-                "name": "APP_DB_URL",
-                "value": "jdbc:postgresql://${{ defaults.app_name }}-database:5432/kalkulationsprogramm_db"
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
               },
               {
-                "name": "APP_DB_USER",
-                "value": "kalkulationsprogramm_db"
+                "name": "POSTGRES_INITDB_ARGS",
+                "value": "--encoding=UTF8"
               },
               {
                 "name": "TZ",
@@ -405,7 +369,30 @@
                 "name": "database",
                 "mountPath": "/var/lib/postgresql/data"
               }
-            ]
+            ],
+            "readinessProbe": {
+              "exec": {
+                "command": [
+                  "sh",
+                  "-c",
+                  "pg_isready -U erp_user -d kalkulationsprogramm_db"
+                ]
+              },
+              "periodSeconds": 10,
+              "timeoutSeconds": 5,
+              "retries": 10
+            },
+            "livenessProbe": {
+              "exec": {
+                "command": [
+                  "sh",
+                  "-c",
+                  "pg_isready -U erp_user -d kalkulationsprogramm_db"
+                ]
+              },
+              "periodSeconds": 30,
+              "timeoutSeconds": 5
+            }
           }
         ],
         "volumes": [
