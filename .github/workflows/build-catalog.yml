@@ -45,6 +45,9 @@ jobs:
               assert docs[0]["metadata"]["name"], file
               for doc in docs[1:]:
                   assert isinstance(doc, dict) and doc.get("apiVersion") and doc.get("kind"), file
+                  assert doc.get("metadata", {}).get("labels", {}).get("cloud.sealos.io/app-deploy-manager"), file
+              if any(doc.get("kind") == "Ingress" for doc in docs[1:]):
+                  assert any(doc.get("kind") == "App" for doc in docs[1:]), file
           assert any(x["id"] == "kiunit-hermes" for x in report["apps"])
           assert any(x["id"] == "kiunit-havewa" for x in report["apps"])
           print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
