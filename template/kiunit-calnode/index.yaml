@@ -1,0 +1,351 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-calnode"
+  },
+  "spec": {
+    "title": "Calnode",
+    "url": "https://github.com/calnode/calnode",
+    "gitRepo": "https://github.com/calnode/calnode",
+    "author": "KI Unit",
+    "description": "Calnode is a Calendly-style booking app — with first-party video meetings, recording, and AI notetaking built in. It's API-first, webhook-native, and built for a world where agents do the booking. Nothing is paywalled.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-calnode-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-calnode-${{ random(8) }}"
+      }
+    },
+    "inputs": {
+      "kiunit_public_hostname": {
+        "description": "Vollständiger DNS-Name ohne https:// und ohne Pfad. Dieselbe Domain anschließend in Insula dieser Anwendung zuordnen.",
+        "type": "string",
+        "required": true
+      },
+      "kiunit_calnode_encryption_key": {
+        "description": "Erforderlicher base64-Wert gemäß Originalrezept (32 Byte/Zeichen entsprechend dem Generator). Insula bietet diesen Generator nicht nativ an; gültigen eigenen Wert eintragen.",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-calnode/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-calnode/icon.svg"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "KIUNIT_CALNODE_ENCRYPTION_KEY": "${{ inputs.kiunit_calnode_encryption_key }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-calnode-data"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-calnode",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "calnode"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-calnode",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-calnode"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-calnode"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "calnode",
+            "image": "ghcr.io/calnode/calnode:0.12.0@sha256:fb3662462ec559bdb4e986621c77e7d3a0cac64d9ed104fb5116b8a91b638eac",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.5",
+                "memory": "512Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "KIUNIT_CALNODE_ENCRYPTION_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_CALNODE_ENCRYPTION_KEY"
+                  }
+                }
+              },
+              {
+                "name": "PORT",
+                "value": "3000"
+              },
+              {
+                "name": "BASE_URL",
+                "value": "http:${{ inputs.kiunit_public_hostname }}"
+              },
+              {
+                "name": "PUBLIC_BASE_URL",
+                "value": ""
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "sqlite://./data/calnode.db"
+              },
+              {
+                "name": "CALNODE_ENCRYPTION_KEY",
+                "value": "$(KIUNIT_CALNODE_ENCRYPTION_KEY)"
+              },
+              {
+                "name": "CALNODE_RECOVERY_SECRET",
+                "value": ""
+              },
+              {
+                "name": "GOOGLE_CLIENT_ID",
+                "value": ""
+              },
+              {
+                "name": "GOOGLE_CLIENT_SECRET",
+                "value": ""
+              },
+              {
+                "name": "MICROSOFT_CLIENT_ID",
+                "value": ""
+              },
+              {
+                "name": "MICROSOFT_CLIENT_SECRET",
+                "value": ""
+              },
+              {
+                "name": "MICROSOFT_TENANT",
+                "value": "common"
+              },
+              {
+                "name": "EMAIL_SMTP_HOST",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_SMTP_PORT",
+                "value": "587"
+              },
+              {
+                "name": "EMAIL_SMTP_CONNECT_HOST",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_SMTP_CONNECT_PORT",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_SMTP_USER",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_SMTP_PASS",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_FROM_ADDRESS",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_FROM_NAME",
+                "value": "Calnode"
+              },
+              {
+                "name": "EMAIL_SMTP_TLS",
+                "value": ""
+              },
+              {
+                "name": "EMAIL_SMTP_STARTTLS",
+                "value": ""
+              },
+              {
+                "name": "LITESTREAM_REPLICA_URL",
+                "value": ""
+              },
+              {
+                "name": "LITESTREAM_ACCESS_KEY_ID",
+                "value": ""
+              },
+              {
+                "name": "LITESTREAM_SECRET_ACCESS_KEY",
+                "value": ""
+              },
+              {
+                "name": "LITESTREAM_ENDPOINT",
+                "value": ""
+              },
+              {
+                "name": "LITESTREAM_REGION",
+                "value": ""
+              },
+              {
+                "name": "COOKIE_SECURE",
+                "value": ""
+              },
+              {
+                "name": "TRUSTED_PROXY_CIDRS",
+                "value": ""
+              },
+              {
+                "name": "FRAME_ANCESTORS",
+                "value": ""
+              },
+              {
+                "name": "LOG_LEVEL",
+                "value": ""
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3000",
+                "containerPort": 3000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "calnode-data",
+                "mountPath": "/data"
+              }
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 3000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 3000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "calnode-data",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-calnode-data"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-calnode"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-calnode"
+    },
+    "ports": [
+      {
+        "name": "p3000",
+        "port": 3000,
+        "targetPort": "p3000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-calnode-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-calnode",
+                  "port": {
+                    "number": 3000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
