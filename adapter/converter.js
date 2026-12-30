@@ -128,6 +128,18 @@ function buildTemplate(m,dir,files){
  if(files.has(`${dir}/README.md`))spec.readme=`https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/${dir}/README.md`;
  const icon=files.has(`${dir}/icon.svg`)?"svg":files.has(`${dir}/icon.png`)?"png":null;
  if(icon)spec.icon=`https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/${dir}/icon.${icon}`;
+ for(const resource of docs){
+  resource.metadata=resource.metadata||{};
+  resource.metadata.labels=resource.metadata.labels||{};
+  resource.metadata.labels["cloud.sealos.io/app-deploy-manager"]=app;
+  if(resource.kind==="Ingress")resource.metadata.labels["cloud.sealos.io/app-deploy-manager-domain"]=ex("defaults.app_host");
+ }
+ const appIngress=docs.find(resource=>resource.kind==="Ingress"&&resource.spec?.rules?.[0]?.host);
+ if(appIngress){
+  const appResource={apiVersion:"app.sealos.io/v1",kind:"App",metadata:{name:app,labels:{app,"cloud.sealos.io/app-deploy-manager":app}},spec:{data:{url:`https://${appIngress.spec.rules[0].host}`},displayType:"normal",name:String(m.name||code),type:"link"}};
+  if(spec.icon)appResource.spec.icon=spec.icon;
+  docs.push(appResource);
+ }
  const templateDoc={apiVersion:"app.sealos.io/v1",kind:"Template",metadata:{name:code},spec};
  return {path:`template/${code}/index.yaml`,content:[templateDoc,...docs].map(x=>JSON.stringify(x,null,2)).join("\n---\n")+"\n",record:{id:code,name:m.name,version:m.version||null,resources:docs.length,warnings,blockers,draft:spec.draft}};
 }
