@@ -141,6 +141,6 @@ function buildTemplate(m,dir,files){
   docs.push(appResource);
  }
  const templateDoc={apiVersion:"app.sealos.io/v1",kind:"Template",metadata:{name:code},spec};
- return {path:`template/${code}/index.yaml`,content:[templateDoc,...docs].map(x=>JSON.stringify(x,null,2)).join("\n---\n")+"\n",record:{id:code,name:m.name,version:m.version||null,resources:docs.length,warnings,blockers,draft:spec.draft}};
+ return {path:`template/${code}/index.yaml`,content:[templateDoc,...docs].map(x=>JSON.stringify(x,null,2)).join("\n---\n")+"\n",record:{id:code,name:m.name,version:m.version||null,resources:docs.length,casos_app_resource:!!appIngress,casos_manager_labels:true,warnings,blockers,draft:spec.draft}};
 }
 if(typeof module!=="undefined"&&module.exports)module.exports=buildTemplate;
