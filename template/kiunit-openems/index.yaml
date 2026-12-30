@@ -36,7 +36,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-edge-config"
+    "name": "${{ defaults.app_name }}-edge-config",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -54,7 +57,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-edge-data"
+    "name": "${{ defaults.app_name }}-edge-data",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -72,7 +78,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-ui-config"
+    "name": "${{ defaults.app_name }}-ui-config",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -90,7 +99,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-ui-log"
+    "name": "${{ defaults.app_name }}-ui-log",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -111,7 +123,8 @@
     "name": "${{ defaults.app_name }}-ui",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "ui"
+      "app.kubernetes.io/name": "ui",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -211,7 +224,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-ui"
+    "name": "${{ defaults.app_name }}-ui",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
@@ -239,6 +255,10 @@
       "nginx.ingress.kubernetes.io/ssl-redirect": "true",
       "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
       "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    },
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}",
+      "cloud.sealos.io/app-deploy-manager-domain": "${{ defaults.app_host }}"
     }
   },
   "spec": {
@@ -281,7 +301,8 @@
     "name": "${{ defaults.app_name }}-edge",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "edge"
+      "app.kubernetes.io/name": "edge",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -367,7 +388,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-edge"
+    "name": "${{ defaults.app_name }}-edge",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
@@ -382,5 +406,26 @@
         "protocol": "TCP"
       }
     ]
+  }
+}
+---
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "App",
+  "metadata": {
+    "name": "${{ defaults.app_name }}",
+    "labels": {
+      "app": "${{ defaults.app_name }}",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
+  },
+  "spec": {
+    "data": {
+      "url": "https://${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+    },
+    "displayType": "normal",
+    "name": "OpenEMS Energiemanagement",
+    "type": "link",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-openems/icon.png"
   }
 }
