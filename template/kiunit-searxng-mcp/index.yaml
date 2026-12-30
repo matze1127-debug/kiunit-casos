@@ -1,0 +1,414 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-searxng-mcp"
+  },
+  "spec": {
+    "title": "SearXNG Recherche MCP",
+    "url": "https://github.com/ihor-sokoliuk/mcp-searxng",
+    "gitRepo": "https://github.com/ihor-sokoliuk/mcp-searxng",
+    "author": "KI Unit",
+    "description": "MCP-Recherchewerkzeuge für eine vorhandene SearXNG-Instanz und das Lesen freigegebener öffentlicher Webseiten.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-searxng-mcp-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-searxng-mcp-${{ random(8) }}"
+      },
+      "mcp_access_token": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "searxng_url": {
+        "description": "SearXNG-Adresse; bei Basic-Auth inklusive URL-kodierten Zugangsdaten",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-searxng-mcp/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-searxng-mcp/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MCP_ACCESS_TOKEN": "${{ defaults.mcp_access_token }}",
+    "SEARXNG_URL": "${{ inputs.searxng_url }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-packages"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MCP_ACCESS_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MCP_ACCESS_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "SEARXNG_URL",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SEARXNG_URL"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_UPSTREAM",
+                "value": "http://${{ defaults.app_name }}-backend:8080"
+              },
+              {
+                "name": "MCP_HTTP_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "MCP_HTTP_HOST",
+                "value": "0.0.0.0"
+              },
+              {
+                "name": "MCP_HTTP_HARDEN",
+                "value": "true"
+              },
+              {
+                "name": "MCP_HTTP_AUTH_TOKEN",
+                "value": "$(MCP_ACCESS_TOKEN)"
+              },
+              {
+                "name": "MCP_HTTP_ALLOWED_ORIGINS",
+                "value": "http://localhost:8080"
+              },
+              {
+                "name": "MCP_HTTP_ALLOW_PRIVATE_URLS",
+                "value": "false"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\ncat > /tmp/kiunit.Caddyfile <<'CADDY'\n{\n    admin off\n    auto_https off\n}\n:8080 {\n    @authorized header Authorization \"Bearer {$MCP_ACCESS_TOKEN}\"\n    handle @authorized {\n        reverse_proxy {$KIUNIT_UPSTREAM} {\n            flush_interval -1\n            header_up Host localhost:8080\n            header_up Authorization \"Bearer {$MCP_ACCESS_TOKEN}\"\n        }\n    }\n    handle {\n        respond \"Unauthorized\" 401\n    }\n}\nCADDY\nexec caddy run --config /tmp/kiunit.Caddyfile --adapter caddyfile\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 180
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 180
+            }
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-app",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-backend",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "backend"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-backend",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-backend"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-backend"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "backend",
+            "image": "node:24-bookworm@sha256:cc20f01f0ea153efb1ec65804424f45637920784bba93874171d228c386fcb5f",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MCP_ACCESS_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MCP_ACCESS_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "SEARXNG_URL",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SEARXNG_URL"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_UPSTREAM",
+                "value": "http://${{ defaults.app_name }}-backend:8080"
+              },
+              {
+                "name": "MCP_HTTP_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "MCP_HTTP_HOST",
+                "value": "0.0.0.0"
+              },
+              {
+                "name": "MCP_HTTP_HARDEN",
+                "value": "true"
+              },
+              {
+                "name": "MCP_HTTP_AUTH_TOKEN",
+                "value": "$(MCP_ACCESS_TOKEN)"
+              },
+              {
+                "name": "MCP_HTTP_ALLOWED_ORIGINS",
+                "value": "http://localhost:8080"
+              },
+              {
+                "name": "MCP_HTTP_ALLOW_PRIVATE_URLS",
+                "value": "false"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "packages",
+                "mountPath": "/opt/kiunit-packages"
+              }
+            ],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\nmkdir -p /opt/kiunit-packages\nif [ \"$(cat /opt/kiunit-packages/package-pin 2>/dev/null || true)\" != 'mcp-searxng@2.12.0' ]; then\n    npm install --prefix /opt/kiunit-packages --omit=dev --no-audit --no-fund 'mcp-searxng@2.12.0'\n    printf '%s\\n' 'mcp-searxng@2.12.0' > /opt/kiunit-packages/package-pin\nfi\nexec /opt/kiunit-packages/node_modules/.bin/mcp-searxng\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 180
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 180
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "packages",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-packages"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-backend"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-backend"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
