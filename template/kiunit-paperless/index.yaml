@@ -1,0 +1,772 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-paperless"
+  },
+  "spec": {
+    "title": "Paperless-ngx",
+    "url": "https://github.com/paperless-ngx/paperless-ngx",
+    "gitRepo": "https://github.com/paperless-ngx/paperless-ngx",
+    "author": "KI Unit",
+    "description": "Dokumentenarchiv mit OCR, Volltextsuche, Tags, Korrespondenten und automatischem Posteingang.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-paperless-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-paperless-${{ random(8) }}"
+      },
+      "postgres_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "paperless_secret_key": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "paperless_admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "paperless_url": {
+        "description": "Vollständige HTTPS-URL der Website, die dieser Installation in Insula zugeordnet wird.",
+        "type": "string",
+        "required": true
+      },
+      "paperless_admin_user": {
+        "description": "Administrator",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-paperless/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-paperless/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}",
+    "PAPERLESS_SECRET_KEY": "${{ defaults.paperless_secret_key }}",
+    "PAPERLESS_ADMIN_PASSWORD": "${{ defaults.paperless_admin_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-data"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-media"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-consume"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-export"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-broker"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-app",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "ghcr.io/paperless-ngx/paperless-ngx:latest@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "PAPERLESS_SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PAPERLESS_SECRET_KEY"
+                  }
+                }
+              },
+              {
+                "name": "PAPERLESS_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PAPERLESS_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "paperless"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "paperless"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "PAPERLESS_DBHOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "PAPERLESS_DBNAME",
+                "value": "paperless"
+              },
+              {
+                "name": "PAPERLESS_DBUSER",
+                "value": "paperless"
+              },
+              {
+                "name": "PAPERLESS_DBPASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "PAPERLESS_REDIS",
+                "value": "redis://${{ defaults.app_name }}-broker:6379"
+              },
+              {
+                "name": "PAPERLESS_OCR_LANGUAGE",
+                "value": "deu+eng"
+              },
+              {
+                "name": "PAPERLESS_OCR_LANGUAGES",
+                "value": "deu"
+              },
+              {
+                "name": "PAPERLESS_TIME_ZONE",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "PAPERLESS_CONSUMER_POLLING",
+                "value": "30"
+              },
+              {
+                "name": "PAPERLESS_ADMIN_USER",
+                "value": "admin"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8000",
+                "containerPort": 8000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/usr/src/paperless/data"
+              },
+              {
+                "name": "media",
+                "mountPath": "/usr/src/paperless/media"
+              },
+              {
+                "name": "consume",
+                "mountPath": "/usr/src/paperless/consume"
+              },
+              {
+                "name": "export",
+                "mountPath": "/usr/src/paperless/export"
+              }
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-data"
+            }
+          },
+          {
+            "name": "media",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-media"
+            }
+          },
+          {
+            "name": "consume",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-consume"
+            }
+          },
+          {
+            "name": "export",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-export"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8000",
+        "port": 8000,
+        "targetPort": "p8000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-app",
+                  "port": {
+                    "number": 8000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "database"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-database",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-database"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-database"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "database",
+            "image": "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "PAPERLESS_SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PAPERLESS_SECRET_KEY"
+                  }
+                }
+              },
+              {
+                "name": "PAPERLESS_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PAPERLESS_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "paperless"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "paperless"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "PAPERLESS_DBHOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "PAPERLESS_DBNAME",
+                "value": "paperless"
+              },
+              {
+                "name": "PAPERLESS_DBUSER",
+                "value": "paperless"
+              },
+              {
+                "name": "PAPERLESS_DBPASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "PAPERLESS_REDIS",
+                "value": "redis://${{ defaults.app_name }}-broker:6379"
+              },
+              {
+                "name": "PAPERLESS_OCR_LANGUAGE",
+                "value": "deu+eng"
+              },
+              {
+                "name": "PAPERLESS_OCR_LANGUAGES",
+                "value": "deu"
+              },
+              {
+                "name": "PAPERLESS_TIME_ZONE",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "PAPERLESS_CONSUMER_POLLING",
+                "value": "30"
+              },
+              {
+                "name": "PAPERLESS_ADMIN_USER",
+                "value": "admin"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p5432",
+                "containerPort": 5432,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/postgresql/data"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-database"
+    },
+    "ports": [
+      {
+        "name": "p5432",
+        "port": 5432,
+        "targetPort": "p5432",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-broker",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "broker"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-broker",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-broker"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-broker"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "broker",
+            "image": "valkey/valkey:8.1-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "PAPERLESS_SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PAPERLESS_SECRET_KEY"
+                  }
+                }
+              },
+              {
+                "name": "PAPERLESS_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "PAPERLESS_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "paperless"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "paperless"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "PAPERLESS_DBHOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "PAPERLESS_DBNAME",
+                "value": "paperless"
+              },
+              {
+                "name": "PAPERLESS_DBUSER",
+                "value": "paperless"
+              },
+              {
+                "name": "PAPERLESS_DBPASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "PAPERLESS_REDIS",
+                "value": "redis://${{ defaults.app_name }}-broker:6379"
+              },
+              {
+                "name": "PAPERLESS_OCR_LANGUAGE",
+                "value": "deu+eng"
+              },
+              {
+                "name": "PAPERLESS_OCR_LANGUAGES",
+                "value": "deu"
+              },
+              {
+                "name": "PAPERLESS_TIME_ZONE",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "PAPERLESS_CONSUMER_POLLING",
+                "value": "30"
+              },
+              {
+                "name": "PAPERLESS_ADMIN_USER",
+                "value": "admin"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p6379",
+                "containerPort": 6379,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "broker",
+                "mountPath": "/data"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "broker",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-broker"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-broker"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-broker"
+    },
+    "ports": [
+      {
+        "name": "p6379",
+        "port": 6379,
+        "targetPort": "p6379",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
