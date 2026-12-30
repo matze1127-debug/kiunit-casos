@@ -34,7 +34,8 @@
       "source": "https://github.com/NousResearch/hermes-agent",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-open-webui",
@@ -43,7 +44,8 @@
       "source": "https://openwebui.com",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-langflow",
@@ -52,7 +54,8 @@
       "source": "https://github.com/langflow-ai/langflow",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-anythingllm",
@@ -61,7 +64,8 @@
       "source": "https://github.com/mintplex-labs/anything-llm",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-autogen-studio",
@@ -70,7 +74,8 @@
       "source": "https://github.com/microsoft/autogen/tree/main/python/packages/autogen-studio",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-agent-zero",
@@ -79,7 +84,8 @@
       "source": "https://github.com/agent0ai/agent-zero",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-perplexica",
@@ -88,7 +94,8 @@
       "source": "https://github.com/ItzCrazyKns/Vane",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-paperless-ai",
@@ -97,7 +104,8 @@
       "source": "https://github.com/clusterzx/paperless-ai",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-code-server",
@@ -106,7 +114,8 @@
       "source": "https://github.com/coder/code-server",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-contextforge",
@@ -115,7 +124,8 @@
       "source": "https://github.com/IBM/mcp-context-forge",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-filesystem-mcp",
@@ -124,7 +134,8 @@
       "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-git-mcp",
@@ -133,7 +144,8 @@
       "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-gitea-mcp",
@@ -142,7 +154,8 @@
       "source": "https://gitea.com/gitea/gitea-mcp",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-grafana-mcp",
@@ -151,7 +164,8 @@
       "source": "https://github.com/grafana/mcp-grafana",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openapi-mcp",
@@ -160,7 +174,8 @@
       "source": "https://insula-unternehmens-katalog.augustinuswe-0114.chatgpt.site/integrations/openapi-mcp/server.py",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-playwright-mcp",
@@ -169,7 +184,8 @@
       "source": "https://github.com/microsoft/playwright-mcp",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-searxng-mcp",
@@ -178,7 +194,8 @@
       "source": "https://github.com/ihor-sokoliuk/mcp-searxng",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-qdrant-mcp",
@@ -187,7 +204,8 @@
       "source": "https://github.com/qdrant/mcp-server-qdrant",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-markitdown-mcp",
@@ -196,7 +214,8 @@
       "source": "https://github.com/microsoft/markitdown/tree/main/packages/markitdown-mcp",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-memory-mcp",
@@ -205,7 +224,8 @@
       "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-kiwix",
@@ -214,7 +234,8 @@
       "source": "https://kiwix.org",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-archivebox",
@@ -223,7 +244,8 @@
       "source": "https://archivebox.io",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-docling-serve",
@@ -232,7 +254,8 @@
       "source": "https://github.com/docling-project/docling-serve",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-tika",
@@ -241,7 +264,8 @@
       "source": "https://tika.apache.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-searxng",
@@ -250,7 +274,8 @@
       "source": "https://github.com/searxng/searxng",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-changedetection",
@@ -259,7 +284,8 @@
       "source": "https://github.com/dgtlmoon/changedetection.io",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-linkwarden",
@@ -268,7 +294,8 @@
       "source": "https://github.com/linkwarden/linkwarden",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-readeck",
@@ -277,7 +304,8 @@
       "source": "https://readeck.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-booklore",
@@ -286,7 +314,8 @@
       "source": "https://github.com/booklore-app/booklore",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-calibre-web",
@@ -295,7 +324,8 @@
       "source": "https://github.com/janeczku/calibre-web",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-node-red",
@@ -304,7 +334,8 @@
       "source": "https://nodered.org",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-kestra",
@@ -313,7 +344,8 @@
       "source": "https://github.com/kestra-io/kestra",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-olivetin",
@@ -322,7 +354,8 @@
       "source": "https://github.com/olivetin/olivetin",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-dagu",
@@ -331,7 +364,8 @@
       "source": "https://github.com/dagucloud/dagu",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-erpnext",
@@ -340,7 +374,8 @@
       "source": "https://erpnext.com/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-havewa",
@@ -349,7 +384,8 @@
       "source": "https://github.com/fgilde/hausverwaltung",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-espocrm",
@@ -358,7 +394,8 @@
       "source": "https://github.com/espocrm/espocrm",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openproject",
@@ -367,7 +404,8 @@
       "source": "https://github.com/opf/openproject",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-kimai",
@@ -376,7 +414,8 @@
       "source": "https://github.com/kimai/kimai",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-zammad",
@@ -385,7 +424,8 @@
       "source": "https://github.com/zammad/zammad",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-glpi",
@@ -394,7 +434,8 @@
       "source": "https://github.com/glpi-project/glpi",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-snipe-it",
@@ -403,7 +444,8 @@
       "source": "https://snipeitapp.com/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-easyappointments",
@@ -412,7 +454,8 @@
       "source": "https://easyappointments.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-metabase",
@@ -421,7 +464,8 @@
       "source": "https://github.com/metabase/metabase",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-limesurvey",
@@ -430,7 +474,8 @@
       "source": "https://www.limesurvey.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-matomo",
@@ -439,7 +484,8 @@
       "source": "https://github.com/matomo-org/matomo",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-libreoffice",
@@ -448,7 +494,8 @@
       "source": "https://www.libreoffice.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-nextcloud",
@@ -457,7 +504,8 @@
       "source": "https://github.com/nextcloud/server",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-paperless",
@@ -466,7 +514,8 @@
       "source": "https://github.com/paperless-ngx/paperless-ngx",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-bookstack",
@@ -475,7 +524,8 @@
       "source": "https://www.bookstackapp.com/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-bentopdf",
@@ -484,7 +534,8 @@
       "source": "https://github.com/alam00000/bentopdf",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-docuseal",
@@ -493,7 +544,8 @@
       "source": "https://github.com/docusealco/docuseal",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-hedgedoc",
@@ -502,7 +554,8 @@
       "source": "https://hedgedoc.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-drawio",
@@ -511,7 +564,8 @@
       "source": "https://github.com/jgraph/drawio",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-gotenberg",
@@ -520,7 +574,8 @@
       "source": "https://gotenberg.dev/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-languagetool",
@@ -529,7 +584,8 @@
       "source": "https://github.com/languagetool-org/languagetool",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-freecad",
@@ -538,7 +594,8 @@
       "source": "https://www.freecad.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-gimp",
@@ -547,7 +604,8 @@
       "source": "https://www.gimp.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-wordpress",
@@ -556,7 +614,8 @@
       "source": "https://github.com/WordPress/WordPress",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-mautic",
@@ -565,7 +624,8 @@
       "source": "https://github.com/mautic/mautic",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-etherpad",
@@ -574,7 +634,8 @@
       "source": "https://github.com/ether/etherpad-lite",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-freescout",
@@ -583,7 +644,8 @@
       "source": "https://github.com/freescout-helpdesk/freescout",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-pretix",
@@ -592,7 +654,8 @@
       "source": "https://github.com/pretix/pretix",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-calnode",
@@ -601,7 +664,8 @@
       "source": "https://github.com/calnode/calnode",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-gotify",
@@ -610,7 +674,8 @@
       "source": "https://github.com/gotify/server",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-gitea",
@@ -619,7 +684,8 @@
       "source": "https://github.com/go-gitea/gitea",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-vaultwarden",
@@ -628,7 +694,8 @@
       "source": "https://github.com/dani-garcia/vaultwarden",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-uptime-kuma",
@@ -637,7 +704,8 @@
       "source": "https://github.com/louislam/uptime-kuma",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-keycloak",
@@ -646,7 +714,8 @@
       "source": "https://github.com/keycloak/keycloak",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-healthchecks",
@@ -655,7 +724,8 @@
       "source": "https://github.com/healthchecks/healthchecks",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-grafana",
@@ -664,7 +734,8 @@
       "source": "https://github.com/grafana/grafana",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-syncthing",
@@ -673,7 +744,8 @@
       "source": "https://github.com/syncthing/syncthing",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-jupyterlab",
@@ -682,7 +754,8 @@
       "source": "https://github.com/jupyterlab/jupyterlab",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-apprise-api",
@@ -691,7 +764,8 @@
       "source": "https://github.com/caronc/apprise-api",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-khoj",
@@ -700,7 +774,8 @@
       "source": "https://github.com/khoj-ai/khoj",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-unstructured",
@@ -709,7 +784,8 @@
       "source": "https://github.com/unstructured-io/unstructured",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-labelstudio",
@@ -718,7 +794,8 @@
       "source": "https://github.com/humansignal/label-studio",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-kokoro-web",
@@ -727,7 +804,8 @@
       "source": "https://github.com/eduardolat/kokoro-web",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-n8n",
@@ -736,7 +814,8 @@
       "source": "https://github.com/n8n-io/n8n",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": true
     },
     {
       "id": "kiunit-omni-tools",
@@ -745,7 +824,8 @@
       "source": "https://github.com/iib0011/omni-tools",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-cyberchef",
@@ -754,7 +834,8 @@
       "source": "https://github.com/gchq/CyberChef",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-privatebin",
@@ -763,7 +844,8 @@
       "source": "https://github.com/PrivateBin/PrivateBin",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-ntfy",
@@ -772,7 +854,8 @@
       "source": "https://github.com/binwiederhier/ntfy",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-zotero",
@@ -781,7 +864,8 @@
       "source": "https://github.com/zotero/zotero",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-memos",
@@ -790,7 +874,8 @@
       "source": "https://github.com/usememos/memos",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openobserve",
@@ -799,7 +884,8 @@
       "source": "https://github.com/openobserve/openobserve",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-pairdrop",
@@ -808,7 +894,8 @@
       "source": "https://github.com/schlagmichdoch/PairDrop",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-filebrowser",
@@ -817,7 +904,8 @@
       "source": "https://github.com/filebrowser/filebrowser",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-filezilla",
@@ -826,7 +914,8 @@
       "source": "https://filezilla-project.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-bonsai-bim",
@@ -835,7 +924,8 @@
       "source": "https://bonsaibim.org/",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openecraft",
@@ -844,7 +934,8 @@
       "source": "https://openecraft.org/docs/installation/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openems",
@@ -853,7 +944,8 @@
       "source": "https://openems.github.io/openems.io/openems/latest/edge/deploy/docker.html",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openheatloss",
@@ -862,7 +954,8 @@
       "source": "https://github.com/OpenHeatLoss/OpenHeatLoss",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-erp-handwerk",
@@ -871,7 +964,8 @@
       "source": "https://github.com/Winfo2024Kuhn/ERP-System-fuer-Handwerksbetriebe",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-opengewerk",
@@ -880,7 +974,8 @@
       "source": "https://github.com/opengewerk/opengewerk",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-carstio",
@@ -889,7 +984,8 @@
       "source": "https://github.com/carstio/carstio",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-openfront-dealership",
@@ -898,7 +994,8 @@
       "source": "https://docs.openship.org/docs/openfront/dealership/getting-started",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-ark-core",
@@ -907,7 +1004,8 @@
       "source": "https://github.com/EdwardSoaresJr/ark-core",
       "draft": true,
       "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
-      "warning": null
+      "warning": null,
+      "license_attention": false
     },
     {
       "id": "kiunit-jitsi-meet",
@@ -916,7 +1014,8 @@
       "source": "https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/",
       "draft": true,
       "blocker": null,
-      "warning": "CasOS converter cannot translate hostPort publishing; review port/network requirements before enabling."
+      "warning": "CasOS converter cannot translate hostPort publishing; review port/network requirements before enabling.",
+      "license_attention": false
     },
     {
       "id": "kiunit-moodle",
@@ -925,7 +1024,11 @@
       "source": "https://moodle.org/",
       "draft": false,
       "blocker": null,
-      "warning": null
+      "warning": null,
+      "license_attention": false
     }
+  ],
+  "license_review_apps": [
+    "kiunit-n8n"
   ]
 }
