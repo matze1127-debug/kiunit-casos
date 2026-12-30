@@ -1,0 +1,931 @@
+{
+  "source_repository": "https://github.com/matze1127-debug/ki-unit-insula-100",
+  "target_repository": "https://github.com/matze1127-debug/kiunit-casos",
+  "catalog_name": "kiunit",
+  "source_manifests": 100,
+  "generated_templates": 100,
+  "missing_templates": [],
+  "draft_templates": 8,
+  "templates_not_marked_draft": 92,
+  "unbuilt_custom_image_apps": [
+    "kiunit-ark-core",
+    "kiunit-bonsai-bim",
+    "kiunit-carstio",
+    "kiunit-erp-handwerk",
+    "kiunit-openfront-dealership",
+    "kiunit-opengewerk",
+    "kiunit-openheatloss"
+  ],
+  "additional_manual_review": {
+    "kiunit-jitsi-meet": "CasOS converter cannot translate hostPort publishing; review port/network requirements before enabling."
+  },
+  "validation": {
+    "repository_tree_check": "passed: 100/100 expected template/<id>/index.yaml paths present",
+    "content_format": "each generated index.yaml is a sequence of JSON documents, valid YAML 1.2 by JSON-as-YAML",
+    "runtime_deployment": "not tested",
+    "CasOS_preview": "not yet tested",
+    "GitHub_Actions": "queued; no successful hosted runner validation yet"
+  },
+  "apps": [
+    {
+      "id": "kiunit-hermes",
+      "name": "Hermes Agent mit Webapp",
+      "category": "KI & Agenten",
+      "source": "https://github.com/NousResearch/hermes-agent",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-open-webui",
+      "name": "Open WebUI",
+      "category": "KI & Agenten",
+      "source": "https://openwebui.com",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-langflow",
+      "name": "Langflow",
+      "category": "KI & Agenten",
+      "source": "https://github.com/langflow-ai/langflow",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-anythingllm",
+      "name": "AnythingLLM",
+      "category": "KI & Agenten",
+      "source": "https://github.com/mintplex-labs/anything-llm",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-autogen-studio",
+      "name": "AutoGen Studio",
+      "category": "KI & Agenten",
+      "source": "https://github.com/microsoft/autogen/tree/main/python/packages/autogen-studio",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-agent-zero",
+      "name": "Agent Zero",
+      "category": "KI & Agenten",
+      "source": "https://github.com/agent0ai/agent-zero",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-perplexica",
+      "name": "Vane (Perplexica)",
+      "category": "KI & Agenten",
+      "source": "https://github.com/ItzCrazyKns/Vane",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-paperless-ai",
+      "name": "Paperless-AI",
+      "category": "KI & Agenten",
+      "source": "https://github.com/clusterzx/paperless-ai",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-code-server",
+      "name": "code-server",
+      "category": "KI & Agenten",
+      "source": "https://github.com/coder/code-server",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-contextforge",
+      "name": "IBM ContextForge",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/IBM/mcp-context-forge",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-filesystem-mcp",
+      "name": "Filesystem MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-git-mcp",
+      "name": "Git Workspace MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-gitea-mcp",
+      "name": "Gitea MCP",
+      "category": "MCP & Hermes",
+      "source": "https://gitea.com/gitea/gitea-mcp",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-grafana-mcp",
+      "name": "Grafana MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/grafana/mcp-grafana",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-openapi-mcp",
+      "name": "OpenAPI MCP Adapter",
+      "category": "MCP & Hermes",
+      "source": "https://insula-unternehmens-katalog.augustinuswe-0114.chatgpt.site/integrations/openapi-mcp/server.py",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-playwright-mcp",
+      "name": "Playwright Browser MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/microsoft/playwright-mcp",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-searxng-mcp",
+      "name": "SearXNG Recherche MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/ihor-sokoliuk/mcp-searxng",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-qdrant-mcp",
+      "name": "Qdrant MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/qdrant/mcp-server-qdrant",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-markitdown-mcp",
+      "name": "MarkItDown MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/microsoft/markitdown/tree/main/packages/markitdown-mcp",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-memory-mcp",
+      "name": "Knowledge Graph Memory MCP",
+      "category": "MCP & Hermes",
+      "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-kiwix",
+      "name": "Kiwix Offline-Bibliothek",
+      "category": "Wissen & Recherche",
+      "source": "https://kiwix.org",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-archivebox",
+      "name": "ArchiveBox Webarchiv",
+      "category": "Wissen & Recherche",
+      "source": "https://archivebox.io",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-docling-serve",
+      "name": "Docling Serve",
+      "category": "Wissen & Recherche",
+      "source": "https://github.com/docling-project/docling-serve",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-tika",
+      "name": "Apache Tika",
+      "category": "Wissen & Recherche",
+      "source": "https://tika.apache.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-searxng",
+      "name": "SearXNG",
+      "category": "Wissen & Recherche",
+      "source": "https://github.com/searxng/searxng",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-changedetection",
+      "name": "Change Detection",
+      "category": "Wissen & Recherche",
+      "source": "https://github.com/dgtlmoon/changedetection.io",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-linkwarden",
+      "name": "Linkwarden",
+      "category": "Wissen & Recherche",
+      "source": "https://github.com/linkwarden/linkwarden",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-readeck",
+      "name": "Readeck",
+      "category": "Wissen & Recherche",
+      "source": "https://readeck.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-booklore",
+      "name": "BookLore",
+      "category": "Wissen & Recherche",
+      "source": "https://github.com/booklore-app/booklore",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-calibre-web",
+      "name": "Calibre-Web",
+      "category": "Wissen & Recherche",
+      "source": "https://github.com/janeczku/calibre-web",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-node-red",
+      "name": "Node-RED Automatisierung",
+      "category": "Automatisierung",
+      "source": "https://nodered.org",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-kestra",
+      "name": "Kestra Open Source",
+      "category": "Automatisierung",
+      "source": "https://github.com/kestra-io/kestra",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-olivetin",
+      "name": "Olivetin",
+      "category": "Automatisierung",
+      "source": "https://github.com/olivetin/olivetin",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-dagu",
+      "name": "Dagu",
+      "category": "Automatisierung",
+      "source": "https://github.com/dagucloud/dagu",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-erpnext",
+      "name": "ERPNext Komplett – ERP mit Finanz- und Anlagenbuchhaltung",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://erpnext.com/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-havewa",
+      "name": "HaVeWa Hausverwaltung",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/fgilde/hausverwaltung",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-espocrm",
+      "name": "EspoCRM",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/espocrm/espocrm",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-openproject",
+      "name": "OpenProject Community",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/opf/openproject",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-kimai",
+      "name": "Kimai",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/kimai/kimai",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-zammad",
+      "name": "Zammad",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/zammad/zammad",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-glpi",
+      "name": "GLPI",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/glpi-project/glpi",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-snipe-it",
+      "name": "Snipe-IT Asset-Verwaltung",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://snipeitapp.com/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-easyappointments",
+      "name": "Easy!Appointments Terminbuchung",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://easyappointments.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-metabase",
+      "name": "Metabase Open Source",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/metabase/metabase",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-limesurvey",
+      "name": "LimeSurvey Umfragen",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://www.limesurvey.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-matomo",
+      "name": "Matomo",
+      "category": "ERP & Unternehmenssoftware",
+      "source": "https://github.com/matomo-org/matomo",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-libreoffice",
+      "name": "LibreOffice im Browser",
+      "category": "Office & Dokumente",
+      "source": "https://www.libreoffice.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-nextcloud",
+      "name": "Nextcloud",
+      "category": "Office & Dokumente",
+      "source": "https://github.com/nextcloud/server",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-paperless",
+      "name": "Paperless-ngx",
+      "category": "Office & Dokumente",
+      "source": "https://github.com/paperless-ngx/paperless-ngx",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-bookstack",
+      "name": "BookStack",
+      "category": "Office & Dokumente",
+      "source": "https://www.bookstackapp.com/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-bentopdf",
+      "name": "BentoPDF",
+      "category": "Office & Dokumente",
+      "source": "https://github.com/alam00000/bentopdf",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-docuseal",
+      "name": "DocuSeal Community",
+      "category": "Office & Dokumente",
+      "source": "https://github.com/docusealco/docuseal",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-hedgedoc",
+      "name": "HedgeDoc Team-Notizen",
+      "category": "Office & Dokumente",
+      "source": "https://hedgedoc.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-drawio",
+      "name": "draw.io / diagrams.net",
+      "category": "Office & Dokumente",
+      "source": "https://github.com/jgraph/drawio",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-gotenberg",
+      "name": "Gotenberg PDF-API",
+      "category": "Office & Dokumente",
+      "source": "https://gotenberg.dev/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-languagetool",
+      "name": "LanguageTool",
+      "category": "Office & Dokumente",
+      "source": "https://github.com/languagetool-org/languagetool",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-freecad",
+      "name": "FreeCAD im Browser",
+      "category": "CAD & Grafik",
+      "source": "https://www.freecad.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-gimp",
+      "name": "GIMP im Browser",
+      "category": "CAD & Grafik",
+      "source": "https://www.gimp.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-wordpress",
+      "name": "WordPress",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/WordPress/WordPress",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-mautic",
+      "name": "Mautic",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/mautic/mautic",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-etherpad",
+      "name": "Etherpad",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/ether/etherpad-lite",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-freescout",
+      "name": "FreeScout",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/freescout-helpdesk/freescout",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-pretix",
+      "name": "pretix Community",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/pretix/pretix",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-calnode",
+      "name": "Calnode",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/calnode/calnode",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-gotify",
+      "name": "Gotify",
+      "category": "Web & Kommunikation",
+      "source": "https://github.com/gotify/server",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-gitea",
+      "name": "Gitea",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/go-gitea/gitea",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-vaultwarden",
+      "name": "Vaultwarden",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/dani-garcia/vaultwarden",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-uptime-kuma",
+      "name": "Uptime Kuma",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/louislam/uptime-kuma",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-keycloak",
+      "name": "Keycloak",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/keycloak/keycloak",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-healthchecks",
+      "name": "Healthchecks",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/healthchecks/healthchecks",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-grafana",
+      "name": "Grafana Open Source",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/grafana/grafana",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-syncthing",
+      "name": "Syncthing",
+      "category": "IT & Sicherheit",
+      "source": "https://github.com/syncthing/syncthing",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-jupyterlab",
+      "name": "JupyterLab",
+      "category": "Daten, Analysen & Formulare",
+      "source": "https://github.com/jupyterlab/jupyterlab",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-apprise-api",
+      "name": "Apprise API",
+      "category": "Kommunikation & Kundenservice",
+      "source": "https://github.com/caronc/apprise-api",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-khoj",
+      "name": "Khoj",
+      "category": "Office, Wissen & Dokumente",
+      "source": "https://github.com/khoj-ai/khoj",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-unstructured",
+      "name": "Unstructured",
+      "category": "Office, Wissen & Dokumente",
+      "source": "https://github.com/unstructured-io/unstructured",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-labelstudio",
+      "name": "Label Studio",
+      "category": "Grafik, Medien & Gestaltung",
+      "source": "https://github.com/humansignal/label-studio",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-kokoro-web",
+      "name": "Kokoro Web",
+      "category": "KI, Automatisierung & Integration",
+      "source": "https://github.com/eduardolat/kokoro-web",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-n8n",
+      "name": "n8n - Workflow-Automatisierung (Fair-Code; Lizenzpruefung erforderlich)",
+      "category": "Automatisierung",
+      "source": "https://github.com/n8n-io/n8n",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-omni-tools",
+      "name": "Omni-Tools",
+      "category": "Office, Wissen & Dokumente",
+      "source": "https://github.com/iib0011/omni-tools",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-cyberchef",
+      "name": "CyberChef",
+      "category": "Infrastruktur & Entwicklerwerkzeuge",
+      "source": "https://github.com/gchq/CyberChef",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-privatebin",
+      "name": "PrivateBin",
+      "category": "IT-Betrieb, Sicherheit & Monitoring",
+      "source": "https://github.com/PrivateBin/PrivateBin",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-ntfy",
+      "name": "Ntfy",
+      "category": "Kommunikation & Kundenservice",
+      "source": "https://github.com/binwiederhier/ntfy",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-zotero",
+      "name": "Zotero im Browser",
+      "category": "Office, Wissen & Dokumente",
+      "source": "https://github.com/zotero/zotero",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-memos",
+      "name": "Memos",
+      "category": "Office, Wissen & Dokumente",
+      "source": "https://github.com/usememos/memos",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-openobserve",
+      "name": "Openobserve",
+      "category": "IT-Betrieb, Sicherheit & Monitoring",
+      "source": "https://github.com/openobserve/openobserve",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-pairdrop",
+      "name": "PairDrop",
+      "category": "Dateien, Backup & Archiv",
+      "source": "https://github.com/schlagmichdoch/PairDrop",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-filebrowser",
+      "name": "File Browser",
+      "category": "Dateien und Zusammenarbeit",
+      "source": "https://github.com/filebrowser/filebrowser",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-filezilla",
+      "name": "FileZilla im Browser",
+      "category": "Dateien und Zusammenarbeit",
+      "source": "https://filezilla-project.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-bonsai-bim",
+      "name": "Bonsai BIM (Blender-IFC)",
+      "category": "TGA & Energie",
+      "source": "https://bonsaibim.org/",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-openecraft",
+      "name": "OpenECraft Elektroplanung",
+      "category": "TGA & Energie",
+      "source": "https://openecraft.org/docs/installation/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-openems",
+      "name": "OpenEMS Energiemanagement",
+      "category": "TGA & Energie",
+      "source": "https://openems.github.io/openems.io/openems/latest/edge/deploy/docker.html",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    },
+    {
+      "id": "kiunit-openheatloss",
+      "name": "OpenHeatLoss Heizlast",
+      "category": "TGA & Energie",
+      "source": "https://github.com/OpenHeatLoss/OpenHeatLoss",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-erp-handwerk",
+      "name": "ERP-Handwerk",
+      "category": "Handwerk",
+      "source": "https://github.com/Winfo2024Kuhn/ERP-System-fuer-Handwerksbetriebe",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-opengewerk",
+      "name": "OpenGewerk Handwerk Elektro PV",
+      "category": "Handwerk",
+      "source": "https://github.com/opengewerk/opengewerk",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-carstio",
+      "name": "Carstio KFZ-Werkstatt",
+      "category": "KFZ & Autohaus",
+      "source": "https://github.com/carstio/carstio",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-openfront-dealership",
+      "name": "Openfront Dealership Autohaus",
+      "category": "KFZ & Autohaus",
+      "source": "https://docs.openship.org/docs/openfront/dealership/getting-started",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-ark-core",
+      "name": "ARK Core KFZ-Werkstatt",
+      "category": "KFZ & Autohaus",
+      "source": "https://github.com/EdwardSoaresJr/ark-core",
+      "draft": true,
+      "blocker": "Custom OCI image is still marked BUILD_REQUIRED / REPLACE_OWNER",
+      "warning": null
+    },
+    {
+      "id": "kiunit-jitsi-meet",
+      "name": "Jitsi Meet Videokonferenzen",
+      "category": "Kommunikation",
+      "source": "https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/",
+      "draft": true,
+      "blocker": null,
+      "warning": "CasOS converter cannot translate hostPort publishing; review port/network requirements before enabling."
+    },
+    {
+      "id": "kiunit-moodle",
+      "name": "Moodle LMS - E-Learning und Schulungen",
+      "category": "E-Learning und Schulungen",
+      "source": "https://moodle.org/",
+      "draft": false,
+      "blocker": null,
+      "warning": null
+    }
+  ]
+}
