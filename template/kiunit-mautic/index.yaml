@@ -1,0 +1,1278 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-mautic"
+  },
+  "spec": {
+    "title": "Mautic",
+    "url": "https://github.com/mautic/mautic",
+    "gitRepo": "https://github.com/mautic/mautic",
+    "author": "KI Unit",
+    "description": "Kontaktverwaltung, Kampagnen, Landingpages, Formulare und Marketing-Automation.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "communication"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-mautic-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-mautic-${{ random(8) }}"
+      },
+      "mysql_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mysql_root_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mautic_admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "mautic_site_url": {
+        "description": "Vollständige URL derselben Domain, die im Insula-Ingress zugeordnet wird.",
+        "type": "string",
+        "required": true
+      },
+      "mautic_admin_username": {
+        "description": "Administratorname",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      },
+      "mautic_admin_email": {
+        "description": "Administrator: E-Mail",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-mautic/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-mautic/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MYSQL_PASSWORD": "${{ defaults.mysql_password }}",
+    "MYSQL_ROOT_PASSWORD": "${{ defaults.mysql_root_password }}",
+    "MAUTIC_ADMIN_PASSWORD": "${{ defaults.mautic_admin_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-config"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-files"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-images"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-logs"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "database"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-database",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-database"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-database"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "database",
+            "image": "mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAUTIC_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAUTIC_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "MAUTIC_DB_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "MAUTIC_DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "MAUTIC_DB_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DOCKER_MAUTIC_LOAD_TEST_DATA",
+                "value": "false"
+              },
+              {
+                "name": "DOCKER_MAUTIC_ROLE",
+                "value": "mautic_web"
+              },
+              {
+                "name": "MAUTIC_VOLUME_CONFIG",
+                "value": "/var/www/html/config"
+              },
+              {
+                "name": "MAUTIC_VOLUME_LOGS",
+                "value": "/var/www/html/var/logs"
+              },
+              {
+                "name": "MAUTIC_VOLUME_MEDIA",
+                "value": "/var/www/html/docroot/media"
+              },
+              {
+                "name": "MAUTIC_VOLUME_FILES",
+                "value": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "MAUTIC_VOLUME_IMAGES",
+                "value": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "MAUTIC_VAR",
+                "value": "/var/www/html/var"
+              },
+              {
+                "name": "MAUTIC_CONSOLE",
+                "value": "/var/www/html/bin/console"
+              },
+              {
+                "name": "MAUTIC_WWW_USER",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_WWW_GROUP",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_VOLUMES",
+                "value": "/var/www/html/config /var/www/html/var /var/www/html/var/logs /var/www/html/docroot/media /var/www/html/docroot/media/files /var/www/html/docroot/media/images"
+              },
+              {
+                "name": "DEBUG",
+                "value": "false"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3306",
+                "containerPort": 3306,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/mysql"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-database"
+    },
+    "ports": [
+      {
+        "name": "p3306",
+        "port": 3306,
+        "targetPort": "p3306",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-bootstrap",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "bootstrap"
+    }
+  },
+  "spec": {
+    "backoffLimit": 3,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-bootstrap"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "bootstrap",
+            "image": "mautic/mautic:6-apache@sha256:be53deeadd15bbefab211cc7218467cb598bfdbd1dbb9406614ab03ede080017",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAUTIC_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAUTIC_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "MAUTIC_DB_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "MAUTIC_DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "MAUTIC_DB_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DOCKER_MAUTIC_LOAD_TEST_DATA",
+                "value": "false"
+              },
+              {
+                "name": "DOCKER_MAUTIC_ROLE",
+                "value": "mautic_web"
+              },
+              {
+                "name": "MAUTIC_VOLUME_CONFIG",
+                "value": "/var/www/html/config"
+              },
+              {
+                "name": "MAUTIC_VOLUME_LOGS",
+                "value": "/var/www/html/var/logs"
+              },
+              {
+                "name": "MAUTIC_VOLUME_MEDIA",
+                "value": "/var/www/html/docroot/media"
+              },
+              {
+                "name": "MAUTIC_VOLUME_FILES",
+                "value": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "MAUTIC_VOLUME_IMAGES",
+                "value": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "MAUTIC_VAR",
+                "value": "/var/www/html/var"
+              },
+              {
+                "name": "MAUTIC_CONSOLE",
+                "value": "/var/www/html/bin/console"
+              },
+              {
+                "name": "MAUTIC_WWW_USER",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_WWW_GROUP",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_VOLUMES",
+                "value": "/var/www/html/config /var/www/html/var /var/www/html/var/logs /var/www/html/docroot/media /var/www/html/docroot/media/files /var/www/html/docroot/media/images"
+              },
+              {
+                "name": "DEBUG",
+                "value": "false"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/var/www/html/config"
+              },
+              {
+                "name": "files",
+                "mountPath": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "images",
+                "mountPath": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "logs",
+                "mountPath": "/var/www/html/var/logs"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "/startup/check_volumes_exist_ownership.sh\n/startup/check_database_connection.sh\n/startup/check_local_php_exists.sh\nsu -s /bin/bash www-data -c 'php \"$MAUTIC_CONSOLE\" mautic:install --db_driver=pdo_mysql --db_host=\"$MAUTIC_DB_HOST\" --db_port=\"$MAUTIC_DB_PORT\" --db_name=\"$MAUTIC_DB_DATABASE\" --db_user=\"$MAUTIC_DB_USER\" --db_password=\"$MAUTIC_DB_PASSWORD\" --admin_firstname=System --admin_lastname=Administrator --admin_username=\"$MAUTIC_ADMIN_USERNAME\" --admin_email=\"$MAUTIC_ADMIN_EMAIL\" --admin_password=\"$MAUTIC_ADMIN_PASSWORD\" --no-interaction \"$MAUTIC_SITE_URL\"'\nsu -s /bin/bash www-data -c 'php \"$MAUTIC_CONSOLE\" doctrine:migrations:migrate --no-interaction'\ntouch /var/www/html/config/.kiunit-bootstrap-v1\nchown www-data:www-data /var/www/html/config/.kiunit-bootstrap-v1"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          },
+          {
+            "name": "files",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-files"
+            }
+          },
+          {
+            "name": "images",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-images"
+            }
+          },
+          {
+            "name": "logs",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-logs"
+            }
+          }
+        ],
+        "restartPolicy": "OnFailure"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "mautic/mautic:6-apache@sha256:be53deeadd15bbefab211cc7218467cb598bfdbd1dbb9406614ab03ede080017",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAUTIC_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAUTIC_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "MAUTIC_DB_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "MAUTIC_DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "MAUTIC_DB_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DOCKER_MAUTIC_LOAD_TEST_DATA",
+                "value": "false"
+              },
+              {
+                "name": "DOCKER_MAUTIC_ROLE",
+                "value": "mautic_web"
+              },
+              {
+                "name": "MAUTIC_VOLUME_CONFIG",
+                "value": "/var/www/html/config"
+              },
+              {
+                "name": "MAUTIC_VOLUME_LOGS",
+                "value": "/var/www/html/var/logs"
+              },
+              {
+                "name": "MAUTIC_VOLUME_MEDIA",
+                "value": "/var/www/html/docroot/media"
+              },
+              {
+                "name": "MAUTIC_VOLUME_FILES",
+                "value": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "MAUTIC_VOLUME_IMAGES",
+                "value": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "MAUTIC_VAR",
+                "value": "/var/www/html/var"
+              },
+              {
+                "name": "MAUTIC_CONSOLE",
+                "value": "/var/www/html/bin/console"
+              },
+              {
+                "name": "MAUTIC_WWW_USER",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_WWW_GROUP",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_VOLUMES",
+                "value": "/var/www/html/config /var/www/html/var /var/www/html/var/logs /var/www/html/docroot/media /var/www/html/docroot/media/files /var/www/html/docroot/media/images"
+              },
+              {
+                "name": "DEBUG",
+                "value": "false"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p80",
+                "containerPort": 80,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/var/www/html/config"
+              },
+              {
+                "name": "files",
+                "mountPath": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "images",
+                "mountPath": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "logs",
+                "mountPath": "/var/www/html/var/logs"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "until [ -f /var/www/html/config/.kiunit-bootstrap-v1 ]; do sleep 3; done\nexport DOCKER_MAUTIC_ROLE=mautic_web\nexec /entrypoint.sh"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 80
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 300
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 80
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 300
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          },
+          {
+            "name": "files",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-files"
+            }
+          },
+          {
+            "name": "images",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-images"
+            }
+          },
+          {
+            "name": "logs",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-logs"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p80",
+        "port": 80,
+        "targetPort": "p80",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cron",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "cron"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-cron",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-cron"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-cron"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "cron",
+            "image": "mautic/mautic:6-apache@sha256:be53deeadd15bbefab211cc7218467cb598bfdbd1dbb9406614ab03ede080017",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAUTIC_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAUTIC_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "MAUTIC_DB_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "MAUTIC_DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "MAUTIC_DB_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DOCKER_MAUTIC_LOAD_TEST_DATA",
+                "value": "false"
+              },
+              {
+                "name": "DOCKER_MAUTIC_ROLE",
+                "value": "mautic_web"
+              },
+              {
+                "name": "MAUTIC_VOLUME_CONFIG",
+                "value": "/var/www/html/config"
+              },
+              {
+                "name": "MAUTIC_VOLUME_LOGS",
+                "value": "/var/www/html/var/logs"
+              },
+              {
+                "name": "MAUTIC_VOLUME_MEDIA",
+                "value": "/var/www/html/docroot/media"
+              },
+              {
+                "name": "MAUTIC_VOLUME_FILES",
+                "value": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "MAUTIC_VOLUME_IMAGES",
+                "value": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "MAUTIC_VAR",
+                "value": "/var/www/html/var"
+              },
+              {
+                "name": "MAUTIC_CONSOLE",
+                "value": "/var/www/html/bin/console"
+              },
+              {
+                "name": "MAUTIC_WWW_USER",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_WWW_GROUP",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_VOLUMES",
+                "value": "/var/www/html/config /var/www/html/var /var/www/html/var/logs /var/www/html/docroot/media /var/www/html/docroot/media/files /var/www/html/docroot/media/images"
+              },
+              {
+                "name": "DEBUG",
+                "value": "false"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/var/www/html/config"
+              },
+              {
+                "name": "files",
+                "mountPath": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "images",
+                "mountPath": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "logs",
+                "mountPath": "/var/www/html/var/logs"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "until [ -f /var/www/html/config/.kiunit-bootstrap-v1 ]; do sleep 3; done\nexport DOCKER_MAUTIC_ROLE=mautic_cron\nexec /entrypoint.sh"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          },
+          {
+            "name": "files",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-files"
+            }
+          },
+          {
+            "name": "images",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-images"
+            }
+          },
+          {
+            "name": "logs",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-logs"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-worker",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "worker"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-worker",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-worker"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-worker"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "worker",
+            "image": "mautic/mautic:6-apache@sha256:be53deeadd15bbefab211cc7218467cb598bfdbd1dbb9406614ab03ede080017",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MAUTIC_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MAUTIC_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "MAUTIC_DB_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "MAUTIC_DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "MAUTIC_DB_DATABASE",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_USER",
+                "value": "mautic"
+              },
+              {
+                "name": "MAUTIC_DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DOCKER_MAUTIC_LOAD_TEST_DATA",
+                "value": "false"
+              },
+              {
+                "name": "DOCKER_MAUTIC_ROLE",
+                "value": "mautic_web"
+              },
+              {
+                "name": "MAUTIC_VOLUME_CONFIG",
+                "value": "/var/www/html/config"
+              },
+              {
+                "name": "MAUTIC_VOLUME_LOGS",
+                "value": "/var/www/html/var/logs"
+              },
+              {
+                "name": "MAUTIC_VOLUME_MEDIA",
+                "value": "/var/www/html/docroot/media"
+              },
+              {
+                "name": "MAUTIC_VOLUME_FILES",
+                "value": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "MAUTIC_VOLUME_IMAGES",
+                "value": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "MAUTIC_VAR",
+                "value": "/var/www/html/var"
+              },
+              {
+                "name": "MAUTIC_CONSOLE",
+                "value": "/var/www/html/bin/console"
+              },
+              {
+                "name": "MAUTIC_WWW_USER",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_WWW_GROUP",
+                "value": "www-data"
+              },
+              {
+                "name": "MAUTIC_VOLUMES",
+                "value": "/var/www/html/config /var/www/html/var /var/www/html/var/logs /var/www/html/docroot/media /var/www/html/docroot/media/files /var/www/html/docroot/media/images"
+              },
+              {
+                "name": "DEBUG",
+                "value": "false"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "config",
+                "mountPath": "/var/www/html/config"
+              },
+              {
+                "name": "files",
+                "mountPath": "/var/www/html/docroot/media/files"
+              },
+              {
+                "name": "images",
+                "mountPath": "/var/www/html/docroot/media/images"
+              },
+              {
+                "name": "logs",
+                "mountPath": "/var/www/html/var/logs"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "until [ -f /var/www/html/config/.kiunit-bootstrap-v1 ]; do sleep 3; done\nexport DOCKER_MAUTIC_ROLE=mautic_worker\nexec /entrypoint.sh"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-config"
+            }
+          },
+          {
+            "name": "files",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-files"
+            }
+          },
+          {
+            "name": "images",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-images"
+            }
+          },
+          {
+            "name": "logs",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-logs"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
