@@ -147,6 +147,10 @@
               {
                 "name": "NODE_ENV",
                 "value": "production"
+              },
+              {
+                "name": "APP_URL",
+                "value": "https://${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
               }
             ],
             "ports": [
