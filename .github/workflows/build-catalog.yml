@@ -3,12 +3,11 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "23 3 * * *"
-  push:
-    paths:
-      - "adapter/**"
-      - ".github/workflows/build-catalog.yml"
 permissions:
   contents: write
+concurrency:
+  group: kiunit-catalog-main
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
