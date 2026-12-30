@@ -44,7 +44,10 @@
   "apiVersion": "v1",
   "kind": "Secret",
   "metadata": {
-    "name": "${{ defaults.app_name }}-secrets"
+    "name": "${{ defaults.app_name }}-secrets",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "type": "Opaque",
   "stringData": {
@@ -57,7 +60,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-matomo"
+    "name": "${{ defaults.app_name }}-matomo",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -75,7 +81,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-db"
+    "name": "${{ defaults.app_name }}-db",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -96,7 +105,8 @@
     "name": "${{ defaults.app_name }}-matomo",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "matomo"
+      "app.kubernetes.io/name": "matomo",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -244,7 +254,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-matomo"
+    "name": "${{ defaults.app_name }}-matomo",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
@@ -272,6 +285,10 @@
       "nginx.ingress.kubernetes.io/ssl-redirect": "true",
       "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
       "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    },
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}",
+      "cloud.sealos.io/app-deploy-manager-domain": "${{ defaults.app_host }}"
     }
   },
   "spec": {
@@ -314,7 +331,8 @@
     "name": "${{ defaults.app_name }}-db",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "db"
+      "app.kubernetes.io/name": "db",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -448,7 +466,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-db"
+    "name": "${{ defaults.app_name }}-db",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
@@ -463,5 +484,26 @@
         "protocol": "TCP"
       }
     ]
+  }
+}
+---
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "App",
+  "metadata": {
+    "name": "${{ defaults.app_name }}",
+    "labels": {
+      "app": "${{ defaults.app_name }}",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
+  },
+  "spec": {
+    "data": {
+      "url": "https://${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+    },
+    "displayType": "normal",
+    "name": "Matomo",
+    "type": "link",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-matomo/icon.svg"
   }
 }
