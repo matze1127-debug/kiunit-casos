@@ -1,0 +1,319 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-anythingllm"
+  },
+  "spec": {
+    "title": "AnythingLLM",
+    "url": "https://github.com/mintplex-labs/anything-llm",
+    "gitRepo": "https://github.com/mintplex-labs/anything-llm",
+    "author": "KI Unit",
+    "description": "Lokaler Dokumentenchat mit Arbeitsbereichen, integrierter SQLite-/LanceDB-Speicherung und MCP-Client. Modellanbieter und Modell werden im nativen Ersteinrichtungsassistenten oder in den App-Einstellungen ausgewählt.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-anythingllm-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-anythingllm-${{ random(8) }}"
+      },
+      "auth_token": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "jwt_secret": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "sig_key": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "sig_salt": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {},
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-anythingllm/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-anythingllm/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "AUTH_TOKEN": "${{ defaults.auth_token }}",
+    "JWT_SECRET": "${{ defaults.jwt_secret }}",
+    "SIG_KEY": "${{ defaults.sig_key }}",
+    "SIG_SALT": "${{ defaults.sig_salt }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-data"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "15Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-collector"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "15Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-app",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "mintplexlabs/anythingllm:latest@sha256:98da7eaf1dcac3bc684556c340eeec69a056dc6d0133795d65c0189a5332e42a",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "AUTH_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "AUTH_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "JWT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JWT_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "SIG_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SIG_KEY"
+                  }
+                }
+              },
+              {
+                "name": "SIG_SALT",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SIG_SALT"
+                  }
+                }
+              },
+              {
+                "name": "SERVER_PORT",
+                "value": "3001"
+              },
+              {
+                "name": "STORAGE_DIR",
+                "value": "/app/server/storage"
+              },
+              {
+                "name": "DISABLE_TELEMETRY",
+                "value": "true"
+              },
+              {
+                "name": "EMBEDDING_ENGINE",
+                "value": "native"
+              },
+              {
+                "name": "VECTOR_DB",
+                "value": "lancedb"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3001",
+                "containerPort": 3001,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/app/server/storage"
+              },
+              {
+                "name": "collector",
+                "mountPath": "/app/collector/hotdir"
+              }
+            ],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\nmkdir -p /app/server/storage\nif [ ! -f /app/server/storage/kiunit.env ]; then cp /app/server/.env /app/server/storage/kiunit.env; fi\nif [ ! -L /app/server/.env ]; then rm -f /app/server/.env; ln -s /app/server/storage/kiunit.env /app/server/.env; fi\nexec /bin/bash /usr/local/bin/docker-entrypoint.sh\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 3001
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 3001
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-data"
+            }
+          },
+          {
+            "name": "collector",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-collector"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p3001",
+        "port": 3001,
+        "targetPort": "p3001",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-app",
+                  "port": {
+                    "number": 3001
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
