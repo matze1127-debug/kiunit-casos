@@ -1,0 +1,1141 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-openproject"
+  },
+  "spec": {
+    "title": "OpenProject Community",
+    "url": "https://github.com/opf/openproject",
+    "gitRepo": "https://github.com/opf/openproject",
+    "author": "KI Unit",
+    "description": "Projektplanung, Arbeitspakete, Gantt-Diagramme, Aufgaben und Teamzusammenarbeit.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-openproject-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-openproject-${{ random(8) }}"
+      },
+      "postgres_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "secret_key_base": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "openproject_seed_admin_user_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "openproject_host_name": {
+        "description": "Hostname der Insula-Domain ohne https:// und ohne Pfad.",
+        "type": "string",
+        "required": true
+      },
+      "openproject_seed_admin_user_mail": {
+        "description": "Administrator: E-Mail",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-openproject/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-openproject/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}",
+    "SECRET_KEY_BASE": "${{ defaults.secret_key_base }}",
+    "OPENPROJECT_SEED__ADMIN__USER__PASSWORD": "${{ defaults.openproject_seed_admin_user_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-assets"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "database"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-database",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-database"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-database"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "database",
+            "image": "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY_BASE",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SECRET_KEY_BASE"
+                  }
+                }
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "openproject"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openproject"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "postgres://openproject:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openproject?pool=20&encoding=unicode&reconnect=true"
+              },
+              {
+                "name": "OPENPROJECT_HTTPS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_HSTS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_RAILS__CACHE__STORE",
+                "value": "memcache"
+              },
+              {
+                "name": "OPENPROJECT_CACHE__MEMCACHE__SERVER",
+                "value": "${{ defaults.app_name }}-cache:11211"
+              },
+              {
+                "name": "OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL",
+                "value": ""
+              },
+              {
+                "name": "OPENPROJECT_SELF__REGISTRATION",
+                "value": "0"
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_PASSWORD",
+                "value": "$(OPENPROJECT_SEED__ADMIN__USER__PASSWORD)"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_MAIL",
+                "value": "${{ inputs.openproject_seed_admin_user_mail }}"
+              },
+              {
+                "name": "RAILS_MIN_THREADS",
+                "value": "2"
+              },
+              {
+                "name": "RAILS_MAX_THREADS",
+                "value": "8"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p5432",
+                "containerPort": 5432,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/postgresql/data"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-database"
+    },
+    "ports": [
+      {
+        "name": "p5432",
+        "port": 5432,
+        "targetPort": "p5432",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cache",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "cache"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-cache"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-cache"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "cache",
+            "image": "memcached:1.6-alpine@sha256:084fb554292d1447bc2c68b80c2331b98834514f56c866bc21a61be3c2ee376d",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY_BASE",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SECRET_KEY_BASE"
+                  }
+                }
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "openproject"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openproject"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "postgres://openproject:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openproject?pool=20&encoding=unicode&reconnect=true"
+              },
+              {
+                "name": "OPENPROJECT_HTTPS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_HSTS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_RAILS__CACHE__STORE",
+                "value": "memcache"
+              },
+              {
+                "name": "OPENPROJECT_CACHE__MEMCACHE__SERVER",
+                "value": "${{ defaults.app_name }}-cache:11211"
+              },
+              {
+                "name": "OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL",
+                "value": ""
+              },
+              {
+                "name": "OPENPROJECT_SELF__REGISTRATION",
+                "value": "0"
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_PASSWORD",
+                "value": "$(OPENPROJECT_SEED__ADMIN__USER__PASSWORD)"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_MAIL",
+                "value": "${{ inputs.openproject_seed_admin_user_mail }}"
+              },
+              {
+                "name": "RAILS_MIN_THREADS",
+                "value": "2"
+              },
+              {
+                "name": "RAILS_MAX_THREADS",
+                "value": "8"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p11211",
+                "containerPort": 11211,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": []
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cache"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-cache"
+    },
+    "ports": [
+      {
+        "name": "p11211",
+        "port": 11211,
+        "targetPort": "p11211",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-bootstrap",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "bootstrap"
+    }
+  },
+  "spec": {
+    "backoffLimit": 3,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-bootstrap"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "bootstrap",
+            "image": "openproject/openproject:17-slim@sha256:ab00f7b66207ba98b92f8d02a420e1003bb08c74ca5f698ac5b4e79d9d5910ea",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY_BASE",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SECRET_KEY_BASE"
+                  }
+                }
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "openproject"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openproject"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "postgres://openproject:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openproject?pool=20&encoding=unicode&reconnect=true"
+              },
+              {
+                "name": "OPENPROJECT_HTTPS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_HSTS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_RAILS__CACHE__STORE",
+                "value": "memcache"
+              },
+              {
+                "name": "OPENPROJECT_CACHE__MEMCACHE__SERVER",
+                "value": "${{ defaults.app_name }}-cache:11211"
+              },
+              {
+                "name": "OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL",
+                "value": ""
+              },
+              {
+                "name": "OPENPROJECT_SELF__REGISTRATION",
+                "value": "0"
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_PASSWORD",
+                "value": "$(OPENPROJECT_SEED__ADMIN__USER__PASSWORD)"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_MAIL",
+                "value": "${{ inputs.openproject_seed_admin_user_mail }}"
+              },
+              {
+                "name": "RAILS_MIN_THREADS",
+                "value": "2"
+              },
+              {
+                "name": "RAILS_MAX_THREADS",
+                "value": "8"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "assets",
+                "mountPath": "/var/openproject/assets"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "set -o pipefail\nruby -rpg -e 'connected=false; 120.times do; begin; PG.connect(ENV.fetch(\"DATABASE_URL\")).close; connected=true; break; rescue PG::Error; sleep 3; end; end; abort \"Database unavailable\" unless connected'\n./docker/prod/entrypoint-slim.sh ./docker/prod/seeder\ntouch /var/openproject/assets/.kiunit-bootstrap-v1"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "assets",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-assets"
+            }
+          }
+        ],
+        "restartPolicy": "OnFailure"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "openproject/openproject:17-slim@sha256:ab00f7b66207ba98b92f8d02a420e1003bb08c74ca5f698ac5b4e79d9d5910ea",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY_BASE",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SECRET_KEY_BASE"
+                  }
+                }
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "openproject"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openproject"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "postgres://openproject:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openproject?pool=20&encoding=unicode&reconnect=true"
+              },
+              {
+                "name": "OPENPROJECT_HTTPS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_HSTS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_RAILS__CACHE__STORE",
+                "value": "memcache"
+              },
+              {
+                "name": "OPENPROJECT_CACHE__MEMCACHE__SERVER",
+                "value": "${{ defaults.app_name }}-cache:11211"
+              },
+              {
+                "name": "OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL",
+                "value": ""
+              },
+              {
+                "name": "OPENPROJECT_SELF__REGISTRATION",
+                "value": "0"
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_PASSWORD",
+                "value": "$(OPENPROJECT_SEED__ADMIN__USER__PASSWORD)"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_MAIL",
+                "value": "${{ inputs.openproject_seed_admin_user_mail }}"
+              },
+              {
+                "name": "RAILS_MIN_THREADS",
+                "value": "2"
+              },
+              {
+                "name": "RAILS_MAX_THREADS",
+                "value": "8"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "assets",
+                "mountPath": "/var/openproject/assets"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "until [ -f /var/openproject/assets/.kiunit-bootstrap-v1 ]; do sleep 3; done\nexec ./docker/prod/entrypoint-slim.sh ./docker/prod/web"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/health_checks/default",
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 300
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/health_checks/default",
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 300
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "assets",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-assets"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-worker",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "worker"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-worker",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-worker"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-worker"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "worker",
+            "image": "openproject/openproject:17-slim@sha256:ab00f7b66207ba98b92f8d02a420e1003bb08c74ca5f698ac5b4e79d9d5910ea",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY_BASE",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SECRET_KEY_BASE"
+                  }
+                }
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "openproject"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openproject"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "postgres://openproject:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openproject?pool=20&encoding=unicode&reconnect=true"
+              },
+              {
+                "name": "OPENPROJECT_HTTPS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_HSTS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_RAILS__CACHE__STORE",
+                "value": "memcache"
+              },
+              {
+                "name": "OPENPROJECT_CACHE__MEMCACHE__SERVER",
+                "value": "${{ defaults.app_name }}-cache:11211"
+              },
+              {
+                "name": "OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL",
+                "value": ""
+              },
+              {
+                "name": "OPENPROJECT_SELF__REGISTRATION",
+                "value": "0"
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_PASSWORD",
+                "value": "$(OPENPROJECT_SEED__ADMIN__USER__PASSWORD)"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_MAIL",
+                "value": "${{ inputs.openproject_seed_admin_user_mail }}"
+              },
+              {
+                "name": "RAILS_MIN_THREADS",
+                "value": "2"
+              },
+              {
+                "name": "RAILS_MAX_THREADS",
+                "value": "8"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "assets",
+                "mountPath": "/var/openproject/assets"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "until [ -f /var/openproject/assets/.kiunit-bootstrap-v1 ]; do sleep 3; done\nexec ./docker/prod/entrypoint-slim.sh ./docker/prod/worker"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "assets",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-assets"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cron",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "cron"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-cron",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-cron"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-cron"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "cron",
+            "image": "openproject/openproject:17-slim@sha256:ab00f7b66207ba98b92f8d02a420e1003bb08c74ca5f698ac5b4e79d9d5910ea",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "SECRET_KEY_BASE",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "SECRET_KEY_BASE"
+                  }
+                }
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "openproject"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openproject"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "postgres://openproject:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openproject?pool=20&encoding=unicode&reconnect=true"
+              },
+              {
+                "name": "OPENPROJECT_HTTPS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_HSTS",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_RAILS__CACHE__STORE",
+                "value": "memcache"
+              },
+              {
+                "name": "OPENPROJECT_CACHE__MEMCACHE__SERVER",
+                "value": "${{ defaults.app_name }}-cache:11211"
+              },
+              {
+                "name": "OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL",
+                "value": ""
+              },
+              {
+                "name": "OPENPROJECT_SELF__REGISTRATION",
+                "value": "0"
+              },
+              {
+                "name": "OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET",
+                "value": "true"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_PASSWORD",
+                "value": "$(OPENPROJECT_SEED__ADMIN__USER__PASSWORD)"
+              },
+              {
+                "name": "OPENPROJECT_SEED_ADMIN_USER_MAIL",
+                "value": "${{ inputs.openproject_seed_admin_user_mail }}"
+              },
+              {
+                "name": "RAILS_MIN_THREADS",
+                "value": "2"
+              },
+              {
+                "name": "RAILS_MAX_THREADS",
+                "value": "8"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "assets",
+                "mountPath": "/var/openproject/assets"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "until [ -f /var/openproject/assets/.kiunit-bootstrap-v1 ]; do sleep 3; done\nexec ./docker/prod/entrypoint-slim.sh ./docker/prod/cron"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "assets",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-assets"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
