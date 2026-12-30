@@ -1,0 +1,532 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-hedgedoc"
+  },
+  "spec": {
+    "title": "HedgeDoc Team-Notizen",
+    "url": "https://hedgedoc.org/",
+    "gitRepo": "https://hedgedoc.org/",
+    "author": "KI Unit",
+    "description": "Gemeinsame Markdown-Notizen, Protokolle, Dokumentation und Präsentationen mit lokalem Datenbestand und automatisch angelegtem Erstkonto.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-hedgedoc-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-hedgedoc-${{ random(8) }}"
+      },
+      "postgres_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "cmd_session_secret": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "kiunit_owner_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "cmd_domain": {
+        "description": "DNS-Name der Insula-Domain ohne Protokoll, Port oder Pfad",
+        "type": "string",
+        "required": true
+      },
+      "kiunit_owner_email": {
+        "description": "Erstkonto: E-Mail",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-hedgedoc/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-hedgedoc/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}",
+    "CMD_SESSION_SECRET": "${{ defaults.cmd_session_secret }}",
+    "KIUNIT_OWNER_PASSWORD": "${{ defaults.kiunit_owner_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-uploads"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "3Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "3Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "quay.io/hedgedoc/hedgedoc:1.12.3@sha256:9e5b57ef05b476d2e849042d7915872410a667380c1c29231ff17456e78897a2",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "150m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "CMD_SESSION_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "CMD_SESSION_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_OWNER_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_OWNER_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "hedgedoc"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "hedgedoc"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "NODE_ENV",
+                "value": "production"
+              },
+              {
+                "name": "CMD_DB_URL",
+                "value": "postgres://hedgedoc:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-postgresql:5432/hedgedoc"
+              },
+              {
+                "name": "CMD_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "CMD_PROTOCOL_USESSL",
+                "value": "true"
+              },
+              {
+                "name": "CMD_URL_ADDPORT",
+                "value": "false"
+              },
+              {
+                "name": "CMD_IMAGE_UPLOAD_TYPE",
+                "value": "filesystem"
+              },
+              {
+                "name": "CMD_EMAIL",
+                "value": "true"
+              },
+              {
+                "name": "CMD_ALLOW_EMAIL_REGISTER",
+                "value": "false"
+              },
+              {
+                "name": "CMD_ALLOW_ANONYMOUS",
+                "value": "false"
+              },
+              {
+                "name": "CMD_ALLOW_ANONYMOUS_EDITS",
+                "value": "false"
+              },
+              {
+                "name": "CMD_DEFAULT_PERMISSION",
+                "value": "private"
+              },
+              {
+                "name": "CMD_ALLOW_FREEURL",
+                "value": "false"
+              },
+              {
+                "name": "CMD_USECDN",
+                "value": "false"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3000",
+                "containerPort": 3000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "uploads",
+                "mountPath": "/hedgedoc/public/uploads"
+              }
+            ],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\ncd /hedgedoc\n/usr/local/bin/docker-entrypoint.sh node app.js &\napp_pid=$!\ntrap 'kill -TERM \"$app_pid\" 2>/dev/null || true' EXIT INT TERM\nnode <<'KIUNIT_BOOTSTRAP'\nconst models = require('/hedgedoc/lib/models/');\nconst email = process.env.KIUNIT_OWNER_EMAIL;\nconst password = process.env.KIUNIT_OWNER_PASSWORD;\nconst delay = ms => new Promise(resolve => setTimeout(resolve, ms));\n(async () => {\n  if (!email || !password) throw new Error('Missing first-account configuration');\n  const deadline = Date.now() + 1200000;\n  let existing;\n  while (true) {\n    try {\n      existing = await models.User.findOne({where: {email, profileProvider: 'email'}});\n      break;\n    } catch (error) {\n      if (Date.now() >= deadline) throw new Error('Database or migrations did not become ready');\n      await delay(3000);\n    }\n  }\n  if (existing) {\n    console.log('Existing HedgeDoc account preserved');\n  } else {\n    await models.User.create({email, password, profileProvider: 'email'});\n    console.log('First HedgeDoc account created with the generated credential');\n  }\n  await models.sequelize.close();\n})().catch(error => { console.error('First-account bootstrap failed: ' + error.name); process.exit(1); });\nKIUNIT_BOOTSTRAP\nwait \"$app_pid\"\n"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 3000
+              },
+              "periodSeconds": 15,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 3000
+              },
+              "periodSeconds": 15,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "uploads",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-uploads"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p3000",
+        "port": 3000,
+        "targetPort": "p3000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 3000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-postgresql",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "postgresql"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-postgresql",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-postgresql"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-postgresql"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "postgresql",
+            "image": "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "CMD_SESSION_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "CMD_SESSION_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_OWNER_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_OWNER_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "hedgedoc"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "hedgedoc"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "NODE_ENV",
+                "value": "production"
+              },
+              {
+                "name": "CMD_DB_URL",
+                "value": "postgres://hedgedoc:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-postgresql:5432/hedgedoc"
+              },
+              {
+                "name": "CMD_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "CMD_PROTOCOL_USESSL",
+                "value": "true"
+              },
+              {
+                "name": "CMD_URL_ADDPORT",
+                "value": "false"
+              },
+              {
+                "name": "CMD_IMAGE_UPLOAD_TYPE",
+                "value": "filesystem"
+              },
+              {
+                "name": "CMD_EMAIL",
+                "value": "true"
+              },
+              {
+                "name": "CMD_ALLOW_EMAIL_REGISTER",
+                "value": "false"
+              },
+              {
+                "name": "CMD_ALLOW_ANONYMOUS",
+                "value": "false"
+              },
+              {
+                "name": "CMD_ALLOW_ANONYMOUS_EDITS",
+                "value": "false"
+              },
+              {
+                "name": "CMD_DEFAULT_PERMISSION",
+                "value": "private"
+              },
+              {
+                "name": "CMD_ALLOW_FREEURL",
+                "value": "false"
+              },
+              {
+                "name": "CMD_USECDN",
+                "value": "false"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p5432",
+                "containerPort": 5432,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/postgresql/data"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-postgresql"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-postgresql"
+    },
+    "ports": [
+      {
+        "name": "p5432",
+        "port": 5432,
+        "targetPort": "p5432",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
