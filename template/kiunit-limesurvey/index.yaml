@@ -71,7 +71,10 @@
   "apiVersion": "v1",
   "kind": "Secret",
   "metadata": {
-    "name": "${{ defaults.app_name }}-secrets"
+    "name": "${{ defaults.app_name }}-secrets",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "type": "Opaque",
   "stringData": {
@@ -85,7 +88,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-config"
+    "name": "${{ defaults.app_name }}-config",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -103,7 +109,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-uploads"
+    "name": "${{ defaults.app_name }}-uploads",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -121,7 +130,10 @@
   "apiVersion": "v1",
   "kind": "PersistentVolumeClaim",
   "metadata": {
-    "name": "${{ defaults.app_name }}-database"
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "accessModes": [
@@ -142,7 +154,8 @@
     "name": "${{ defaults.app_name }}-web",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "web"
+      "app.kubernetes.io/name": "web",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -336,7 +349,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-web"
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
@@ -364,6 +380,10 @@
       "nginx.ingress.kubernetes.io/ssl-redirect": "true",
       "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
       "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    },
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}",
+      "cloud.sealos.io/app-deploy-manager-domain": "${{ defaults.app_host }}"
     }
   },
   "spec": {
@@ -406,7 +426,8 @@
     "name": "${{ defaults.app_name }}-mariadb",
     "labels": {
       "app.kubernetes.io/instance": "${{ defaults.app_name }}",
-      "app.kubernetes.io/name": "mariadb"
+      "app.kubernetes.io/name": "mariadb",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
     }
   },
   "spec": {
@@ -569,7 +590,10 @@
   "apiVersion": "v1",
   "kind": "Service",
   "metadata": {
-    "name": "${{ defaults.app_name }}-mariadb"
+    "name": "${{ defaults.app_name }}-mariadb",
+    "labels": {
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
   },
   "spec": {
     "type": "ClusterIP",
@@ -584,5 +608,26 @@
         "protocol": "TCP"
       }
     ]
+  }
+}
+---
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "App",
+  "metadata": {
+    "name": "${{ defaults.app_name }}",
+    "labels": {
+      "app": "${{ defaults.app_name }}",
+      "cloud.sealos.io/app-deploy-manager": "${{ defaults.app_name }}"
+    }
+  },
+  "spec": {
+    "data": {
+      "url": "https://${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+    },
+    "displayType": "normal",
+    "name": "LimeSurvey Umfragen",
+    "type": "link",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-limesurvey/icon.png"
   }
 }
