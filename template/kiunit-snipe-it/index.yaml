@@ -1,0 +1,719 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-snipe-it"
+  },
+  "spec": {
+    "title": "Snipe-IT Asset-Verwaltung",
+    "url": "https://snipeitapp.com/",
+    "gitRepo": "https://snipeitapp.com/",
+    "author": "KI Unit",
+    "description": "IT-Geräte, Lizenzen, Zubehör, Ausgaben, Rücknahmen und Inventar mit automatisch eingerichtetem Administrator verwalten.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-snipe-it-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-snipe-it-${{ random(8) }}"
+      },
+      "mysql_root_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mysql_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "kiunit_app_key_seed": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "kiunit_admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "app_url": {
+        "description": "Öffentliche HTTPS-URL",
+        "type": "string",
+        "required": true
+      },
+      "kiunit_admin_email": {
+        "description": "Erster Administrator: E-Mail",
+        "type": "string",
+        "required": true
+      },
+      "kiunit_admin_username": {
+        "description": "Administratorname",
+        "type": "string",
+        "required": false,
+        "default": "admin"
+      },
+      "kiunit_admin_first_name": {
+        "description": "Vorname",
+        "type": "string",
+        "required": false,
+        "default": "System"
+      },
+      "kiunit_admin_last_name": {
+        "description": "Nachname",
+        "type": "string",
+        "required": false,
+        "default": "Administrator"
+      },
+      "kiunit_site_name": {
+        "description": "Name der Inventarverwaltung",
+        "type": "string",
+        "required": false,
+        "default": "Firmeninventar"
+      },
+      "app_timezone": {
+        "description": "Zeitzone",
+        "type": "string",
+        "required": false,
+        "default": "Europe/Berlin"
+      },
+      "app_locale": {
+        "description": "Sprache",
+        "type": "string",
+        "required": false,
+        "default": "de-DE"
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-snipe-it/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-snipe-it/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MYSQL_ROOT_PASSWORD": "${{ defaults.mysql_root_password }}",
+    "MYSQL_PASSWORD": "${{ defaults.mysql_password }}",
+    "KIUNIT_APP_KEY_SEED": "${{ defaults.kiunit_app_key_seed }}",
+    "KIUNIT_ADMIN_PASSWORD": "${{ defaults.kiunit_admin_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-storage"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "web"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-web",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-web"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-web"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "web",
+            "image": "snipe/snipe-it:v8.8.6@sha256:9a97631866cf9afb08c041a50d9ec3b6e3fd9f369959a9f6bba3cf08931de889",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "200m",
+                "memory": "512Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_APP_KEY_SEED",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_APP_KEY_SEED"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "snipeit"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "snipeit"
+              },
+              {
+                "name": "DB_CONNECTION",
+                "value": "mysql"
+              },
+              {
+                "name": "DB_HOST",
+                "value": "${{ defaults.app_name }}-mariadb"
+              },
+              {
+                "name": "DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "DB_DATABASE",
+                "value": "snipeit"
+              },
+              {
+                "name": "DB_USERNAME",
+                "value": "snipeit"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DB_CHARSET",
+                "value": "utf8mb4"
+              },
+              {
+                "name": "DB_COLLATION",
+                "value": "utf8mb4_unicode_ci"
+              },
+              {
+                "name": "APP_ENV",
+                "value": "production"
+              },
+              {
+                "name": "APP_DEBUG",
+                "value": "false"
+              },
+              {
+                "name": "APP_FORCE_TLS",
+                "value": "true"
+              },
+              {
+                "name": "SECURE_COOKIES",
+                "value": "true"
+              },
+              {
+                "name": "APP_TIMEZONE",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "APP_LOCALE",
+                "value": "de-DE"
+              },
+              {
+                "name": "PRIVATE_FILESYSTEM_DISK",
+                "value": "local"
+              },
+              {
+                "name": "PUBLIC_FILESYSTEM_DISK",
+                "value": "local_public"
+              },
+              {
+                "name": "MAIL_MAILER",
+                "value": "log"
+              },
+              {
+                "name": "MAIL_FROM_ADDR",
+                "value": "${{ inputs.kiunit_admin_email }}"
+              },
+              {
+                "name": "MAIL_FROM_NAME",
+                "value": "Snipe-IT"
+              },
+              {
+                "name": "LOG_CHANNEL",
+                "value": "stderr"
+              },
+              {
+                "name": "CACHE_DRIVER",
+                "value": "file"
+              },
+              {
+                "name": "SESSION_DRIVER",
+                "value": "file"
+              },
+              {
+                "name": "QUEUE_DRIVER",
+                "value": "sync"
+              },
+              {
+                "name": "IMAGE_LIB",
+                "value": "gd"
+              },
+              {
+                "name": "ALLOW_BACKUP_DELETE",
+                "value": "false"
+              },
+              {
+                "name": "ALLOW_DATA_PURGE",
+                "value": "false"
+              },
+              {
+                "name": "KIUNIT_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "KIUNIT_ADMIN_FIRST_NAME",
+                "value": "System"
+              },
+              {
+                "name": "KIUNIT_ADMIN_LAST_NAME",
+                "value": "Administrator"
+              },
+              {
+                "name": "KIUNIT_SITE_NAME",
+                "value": "Firmeninventar"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p80",
+                "containerPort": 80,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/var/lib/snipeit"
+              }
+            ],
+            "command": [
+              "/bin/bash",
+              "-ec",
+              "set -eu\ncd /var/www/html\nexport APP_KEY=\"$(php -r 'echo \"base64:\".base64_encode(hash(\"sha256\",getenv(\"KIUNIT_APP_KEY_SEED\"),true));')\"\nphp <<'KIUNIT_WAIT'\n<?php\n$deadline=time()+900;\nwhile (true) {\n    try {\n        $name=getenv('DB_DATABASE') ?: getenv('DB_NAME');\n        $pdo=new PDO('mysql:host='.getenv('DB_HOST').';port=3306;dbname='.$name.';charset=utf8mb4',getenv('DB_USERNAME'),getenv('DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_TIMEOUT=>5]);\n        $pdo->query('SELECT 1');\n        break;\n    } catch (Throwable $e) {\n        if (time()>=$deadline) {fwrite(STDERR,\"Database did not become ready; inspect database credentials and readiness.\\n\");exit(1);}\n        sleep(5);\n    }\n}\nKIUNIT_WAIT\nphp artisan config:clear\nphp artisan migrate --force\ncat > /tmp/kiunit-first-run.php <<'KIUNIT_BOOTSTRAP'\n<?php\nrequire '/var/www/html/vendor/autoload.php';\n$app=require '/var/www/html/bootstrap/app.php';\n$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\n$users=App\\Models\\User::count();\n$settings=App\\Models\\Setting::count();\nif ($users>0 && $settings>0) {echo \"Existing Snipe-IT installation preserved.\\n\";exit(0);}\nif ($users>0 || $settings>0) {fwrite(STDERR,\"Partial Snipe-IT setup found; refusing to replace existing data.\\n\");exit(1);}\nif (!filter_var(getenv('KIUNIT_ADMIN_EMAIL'),FILTER_VALIDATE_EMAIL) || !getenv('KIUNIT_ADMIN_PASSWORD')) {fwrite(STDERR,\"First administrator email or generated credential is missing.\\n\");exit(1);}\nIlluminate\\Support\\Facades\\DB::transaction(function () {\n    $user=new App\\Models\\User;\n    $user->first_name=getenv('KIUNIT_ADMIN_FIRST_NAME');\n    $user->last_name=getenv('KIUNIT_ADMIN_LAST_NAME');\n    $user->username=getenv('KIUNIT_ADMIN_USERNAME');\n    $user->email=getenv('KIUNIT_ADMIN_EMAIL');\n    $user->password=bcrypt(getenv('KIUNIT_ADMIN_PASSWORD'));\n    $user->activated=1;\n    $user->permissions=json_encode(['superuser'=>1]);\n    $setting=new App\\Models\\Setting;\n    $setting->site_name=getenv('KIUNIT_SITE_NAME');\n    $setting->alert_email=getenv('KIUNIT_ADMIN_EMAIL');\n    $setting->alerts_enabled=1;\n    $setting->brand=1;\n    $setting->pwd_secure_min=12;\n    $setting->locale=getenv('APP_LOCALE');\n    $setting->default_currency='EUR';\n    $setting->full_multiple_companies_support=0;\n    $setting->link_light_color='#296282';\n    $setting->link_dark_color='#296282';\n    $setting->nav_link_color='#FFFFFF';\n    $setting->next_auto_tag_base=1;\n    $setting->auto_increment_assets=0;\n    $setting->zerofill_count=0;\n    if (!$user->isValid() || !$setting->isValid()) {throw new RuntimeException('Invalid first-user or site settings; correct the configured names, email and username.');}\n    if (!$user->save()) {throw new RuntimeException('Could not save first administrator.');}\n    $setting->created_by=$user->id;\n    if (!$setting->save()) {throw new RuntimeException('Could not save initial settings.');}\n});\necho \"Snipe-IT first administrator and settings created.\\n\";\nKIUNIT_BOOTSTRAP\nphp /tmp/kiunit-first-run.php\nrm /tmp/kiunit-first-run.php\nexec /startup.sh\n"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/login",
+                "port": 80
+              },
+              "periodSeconds": 20,
+              "initialDelaySeconds": 180
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/login",
+                "port": 80
+              },
+              "periodSeconds": 20,
+              "initialDelaySeconds": 180
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-web"
+    },
+    "ports": [
+      {
+        "name": "p80",
+        "port": 80,
+        "targetPort": "p80",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-web-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-web",
+                  "port": {
+                    "number": 80
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-mariadb",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "mariadb"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-mariadb",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-mariadb"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-mariadb"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "mariadb",
+            "image": "mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MYSQL_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MYSQL_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_APP_KEY_SEED",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_APP_KEY_SEED"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MYSQL_DATABASE",
+                "value": "snipeit"
+              },
+              {
+                "name": "MYSQL_USER",
+                "value": "snipeit"
+              },
+              {
+                "name": "DB_CONNECTION",
+                "value": "mysql"
+              },
+              {
+                "name": "DB_HOST",
+                "value": "${{ defaults.app_name }}-mariadb"
+              },
+              {
+                "name": "DB_PORT",
+                "value": "3306"
+              },
+              {
+                "name": "DB_DATABASE",
+                "value": "snipeit"
+              },
+              {
+                "name": "DB_USERNAME",
+                "value": "snipeit"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "value": "$(MYSQL_PASSWORD)"
+              },
+              {
+                "name": "DB_CHARSET",
+                "value": "utf8mb4"
+              },
+              {
+                "name": "DB_COLLATION",
+                "value": "utf8mb4_unicode_ci"
+              },
+              {
+                "name": "APP_ENV",
+                "value": "production"
+              },
+              {
+                "name": "APP_DEBUG",
+                "value": "false"
+              },
+              {
+                "name": "APP_FORCE_TLS",
+                "value": "true"
+              },
+              {
+                "name": "SECURE_COOKIES",
+                "value": "true"
+              },
+              {
+                "name": "APP_TIMEZONE",
+                "value": "Europe/Berlin"
+              },
+              {
+                "name": "APP_LOCALE",
+                "value": "de-DE"
+              },
+              {
+                "name": "PRIVATE_FILESYSTEM_DISK",
+                "value": "local"
+              },
+              {
+                "name": "PUBLIC_FILESYSTEM_DISK",
+                "value": "local_public"
+              },
+              {
+                "name": "MAIL_MAILER",
+                "value": "log"
+              },
+              {
+                "name": "MAIL_FROM_ADDR",
+                "value": "${{ inputs.kiunit_admin_email }}"
+              },
+              {
+                "name": "MAIL_FROM_NAME",
+                "value": "Snipe-IT"
+              },
+              {
+                "name": "LOG_CHANNEL",
+                "value": "stderr"
+              },
+              {
+                "name": "CACHE_DRIVER",
+                "value": "file"
+              },
+              {
+                "name": "SESSION_DRIVER",
+                "value": "file"
+              },
+              {
+                "name": "QUEUE_DRIVER",
+                "value": "sync"
+              },
+              {
+                "name": "IMAGE_LIB",
+                "value": "gd"
+              },
+              {
+                "name": "ALLOW_BACKUP_DELETE",
+                "value": "false"
+              },
+              {
+                "name": "ALLOW_DATA_PURGE",
+                "value": "false"
+              },
+              {
+                "name": "KIUNIT_ADMIN_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "KIUNIT_ADMIN_FIRST_NAME",
+                "value": "System"
+              },
+              {
+                "name": "KIUNIT_ADMIN_LAST_NAME",
+                "value": "Administrator"
+              },
+              {
+                "name": "KIUNIT_SITE_NAME",
+                "value": "Firmeninventar"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3306",
+                "containerPort": 3306,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/mysql"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-mariadb"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-mariadb"
+    },
+    "ports": [
+      {
+        "name": "p3306",
+        "port": 3306,
+        "targetPort": "p3306",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
