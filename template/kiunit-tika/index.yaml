@@ -1,0 +1,291 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-tika"
+  },
+  "spec": {
+    "title": "Apache Tika",
+    "url": "https://tika.apache.org/",
+    "gitRepo": "https://tika.apache.org/",
+    "author": "KI Unit",
+    "description": "Dateiformate erkennen und Text/Metadaten inklusive vorhandener OCR-Komponenten per API extrahieren.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "automation"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-tika-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-tika-${{ random(8) }}"
+      },
+      "mcp_access_token": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {},
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-tika/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-tika/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MCP_ACCESS_TOKEN": "${{ defaults.mcp_access_token }}"
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MCP_ACCESS_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MCP_ACCESS_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_UPSTREAM",
+                "value": "http://${{ defaults.app_name }}-backend:9998"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "set -eu\ncat > /tmp/kiunit.Caddyfile <<'CADDY'\n{\n    admin off\n    auto_https off\n}\n:8080 {\n    @authorized header Authorization \"Bearer {$MCP_ACCESS_TOKEN}\"\n    handle @authorized {\n        reverse_proxy {$KIUNIT_UPSTREAM} {\n            flush_interval -1\n            header_up -Authorization\n        }\n    }\n    handle {\n        respond \"Unauthorized\" 401\n    }\n}\nCADDY\nexec caddy run --config /tmp/kiunit.Caddyfile --adapter caddyfile\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-app",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-backend",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "backend"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-backend"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-backend"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "backend",
+            "image": "apache/tika:latest-full@sha256:12a6b0332f1c047dc80489f336ca39fb2332e1810e75cc84e7b07a9b502c1cb0",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MCP_ACCESS_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MCP_ACCESS_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_UPSTREAM",
+                "value": "http://${{ defaults.app_name }}-backend:9998"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p9998",
+                "containerPort": 9998,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": []
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-backend"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-backend"
+    },
+    "ports": [
+      {
+        "name": "p9998",
+        "port": 9998,
+        "targetPort": "p9998",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
