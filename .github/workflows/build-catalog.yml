@@ -14,15 +14,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install adapter dependency
+      - name: Install YAML validator
         run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
       - name: Fetch unchanged source catalog
         run: git clone --depth 1 https://github.com/matze1127-debug/ki-unit-insula-100.git source
       - name: Convert all app manifests
-        run: python adapter/convert.py --source source
+        run: node adapter/build.js source
+      - name: Validate every generated CasOS template
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import yaml
+          report = json.loads(Path("catalog-report.json").read_text())
+          files = sorted(Path("template").glob("*/index.yaml"))
+          assert report["total_manifests"] == 100, report["total_manifests"]
+          assert report["converted"] == 100, report["converted"]
+          assert report["errors_count"] == 0, report["errors"]
+          assert len(files) == 100, len(files)
+          for file in files:
+              docs = list(yaml.safe_load_all(file.read_text()))
+              assert docs and docs[0]["apiVersion"] == "app.sealos.io/v1", file
+              assert docs[0]["kind"] == "Template", file
+              assert docs[0]["metadata"]["name"], file
+              for doc in docs[1:]:
+                  assert isinstance(doc, dict) and doc.get("apiVersion") and doc.get("kind"), file
+          assert any(x["id"] == "kiunit-hermes" for x in report["apps"])
+          assert any(x["id"] == "kiunit-havewa" for x in report["apps"])
+          print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
+          PY
       - name: Publish generated templates and report
         run: |
           git config user.name "github-actions[bot]"
