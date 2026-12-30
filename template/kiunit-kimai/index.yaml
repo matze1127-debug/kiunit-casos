@@ -1,0 +1,455 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-kimai"
+  },
+  "spec": {
+    "title": "Kimai",
+    "url": "https://github.com/kimai/kimai",
+    "gitRepo": "https://github.com/kimai/kimai",
+    "author": "KI Unit",
+    "description": "Zeiterfassung, Projekte, Kunden, Auswertungen und Abrechnungsvorbereitung.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-kimai-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-kimai-${{ random(8) }}"
+      },
+      "mariadb_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mariadb_root_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "app_secret": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "adminpass": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "adminmail": {
+        "description": "E-Mail des Administrators",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-kimai/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-kimai/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MARIADB_PASSWORD": "${{ defaults.mariadb_password }}",
+    "MARIADB_ROOT_PASSWORD": "${{ defaults.mariadb_root_password }}",
+    "APP_SECRET": "${{ defaults.app_secret }}",
+    "ADMINPASS": "${{ defaults.adminpass }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-data"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "5Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-app",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "kimai/kimai2:apache@sha256:66538f228da652fb14ae5ec4046af76472200acc10c4c1825cf5cba4a3607a2b",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MARIADB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MARIADB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MARIADB_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MARIADB_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "APP_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "APP_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "ADMINPASS",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "ADMINPASS"
+                  }
+                }
+              },
+              {
+                "name": "MARIADB_DATABASE",
+                "value": "kimai"
+              },
+              {
+                "name": "MARIADB_USER",
+                "value": "kimai"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "mysql://kimai:$(MARIADB_PASSWORD)@${{ defaults.app_name }}-database:3306/kimai?charset=utf8mb4&serverVersion=11.4.0-MariaDB"
+              },
+              {
+                "name": "APP_ENV",
+                "value": "prod"
+              },
+              {
+                "name": "MAILER_URL",
+                "value": "null://null"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8001",
+                "containerPort": 8001,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "data",
+                "mountPath": "/opt/kimai/var"
+              }
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8001
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8001
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-data"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8001",
+        "port": 8001,
+        "targetPort": "p8001",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-app",
+                  "port": {
+                    "number": 8001
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "database"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-database",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-database"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-database"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "database",
+            "image": "mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MARIADB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MARIADB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "MARIADB_ROOT_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MARIADB_ROOT_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "APP_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "APP_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "ADMINPASS",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "ADMINPASS"
+                  }
+                }
+              },
+              {
+                "name": "MARIADB_DATABASE",
+                "value": "kimai"
+              },
+              {
+                "name": "MARIADB_USER",
+                "value": "kimai"
+              },
+              {
+                "name": "DATABASE_URL",
+                "value": "mysql://kimai:$(MARIADB_PASSWORD)@${{ defaults.app_name }}-database:3306/kimai?charset=utf8mb4&serverVersion=11.4.0-MariaDB"
+              },
+              {
+                "name": "APP_ENV",
+                "value": "prod"
+              },
+              {
+                "name": "MAILER_URL",
+                "value": "null://null"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3306",
+                "containerPort": 3306,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/mysql"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-database"
+    },
+    "ports": [
+      {
+        "name": "p3306",
+        "port": 3306,
+        "targetPort": "p3306",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
