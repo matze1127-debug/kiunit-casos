@@ -5,7 +5,9 @@ This repository is the **CasOS-compatible output** of the KI Unit catalog. The u
 - Source: https://github.com/matze1127-debug/ki-unit-insula-100
 - Output: `template/<app-id>/index.yaml` (CasOS / Sealos template format)
 - Catalog name: **kiunit**
-- Additional app already present upstream: HaVeWa / Hausverwaltung (`kiunit-havewa`, https://github.com/fgilde/hausverwaltung)
+- Total source applications: **100**
+- Generated CasOS templates: **100**
+- HaVeWa / Hausverwaltung is included as `kiunit-havewa`: https://github.com/fgilde/hausverwaltung
 
 ## Build
 
@@ -14,18 +16,29 @@ GitHub Actions fetches the complete source repository, discovers every `kiunit-*
 Manual build:
 
 ```bash
-python -m pip install PyYAML==6.0.2
 git clone https://github.com/matze1127-debug/ki-unit-insula-100.git source
-python adapter/convert.py --source source
+node adapter/build.js source
 ```
 
-## Conversion and safety policy
+The builder uses `adapter/converter.js` and produces CasOS template files under `template/` plus a per-app report.
 
-The adapter maps supported component images, commands, arguments, ports, services, HTTP ingress, persistent volume claims, resource requests, health checks, fixed/generated environment variables and declared user parameters.
+## Conversion policy
 
-The adapter does **not** silently discard unsupported semantics. It records warnings in `catalog-report.json` and marks affected templates as `draft: true`. Draft templates require manual review before deployment. In particular, custom init logic, cross-component dependencies, custom networking, advanced security policies, jobs/cronjobs, and special runtime features may need a hand-authored CasOS equivalent.
+The adapter maps supported component images, commands, arguments, ports, services, HTTP ingress, persistent volume claims, resource requests, health checks, generated secrets, environment variables and declared user parameters. Kubernetes workload kinds are mapped to Deployment, StatefulSet or Job.
 
-Static conversion is not a runtime test. No template is claimed to be production-tested merely because YAML was generated. Review `catalog-report.json` and run CasOS Preview before deploying any app.
+Features without a safe direct mapping are flagged in `catalog-report.json` and the affected template is marked `draft: true`. In particular, seven source apps still use build/replace placeholder images and Jitsi requires host-port publishing, which CasOS template conversion does not provide. Those eight templates are intentionally drafts.
+
+JSON objects separated by YAML document markers are valid YAML 1.2 and are used to keep the generated resources machine-readable without hand-built YAML quoting.
+
+## Validation status
+
+- Static inventory: 100/100 source manifests found.
+- Output inventory: 100/100 expected `template/<id>/index.yaml` paths present in this repository.
+- Runtime deployment: not tested.
+- CasOS Preview: not tested.
+- GitHub Actions runner: currently queued; hosted CI has not yet reported a successful run.
+
+The generated templates are a complete static conversion, **not a production certification**. Review the report and use CasOS Preview before deploying. Database initialization logic, custom image builds, host networking, and app-specific bootstrap assumptions may still require individual attention.
 
 ## CasOS source configuration
 
@@ -35,4 +48,4 @@ Configure the existing CasOS App Store template repository to use:
 - Branch: `main`
 - Catalog display name: `kiunit`
 
-The generated templates are stored under `template/`, matching the CasOS template sync layout.
+The generated templates live under `template/`, matching the CasOS template sync layout.
