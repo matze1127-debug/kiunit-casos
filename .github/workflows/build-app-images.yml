@@ -1,0 +1,51 @@
+name: Build application images
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-app-images.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: openheatloss
+            repository: OpenHeatLoss/OpenHeatLoss
+            context: .
+          - app: erp-handwerk
+            repository: Winfo2024Kuhn/ERP-System-fuer-Handwerksbetriebe
+            context: .
+    steps:
+      - name: Checkout upstream source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          path: source
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: source/${{ matrix.context }}
+          file: source/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/matze1127-debug/kiunit-${{ matrix.app }}:latest
+            ghcr.io/matze1127-debug/kiunit-${{ matrix.app }}:${{ github.sha }}
