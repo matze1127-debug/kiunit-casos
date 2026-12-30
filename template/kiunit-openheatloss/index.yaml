@@ -9,7 +9,7 @@
     "url": "https://github.com/OpenHeatLoss/OpenHeatLoss",
     "gitRepo": "https://github.com/OpenHeatLoss/OpenHeatLoss",
     "author": "KI Unit",
-    "description": "Heizlast/Waermepumpe nach britischer BS EN 12831/CIBSE-Praxis. Deutsche Normberechnung nicht bescheinigt. Eigenes Image aus Upstream-Dockerfile bauen.",
+    "description": "Heizlast/Waermepumpe nach britischer BS EN 12831/CIBSE-Praxis. Deutsche Normberechnung nicht bescheinigt. Container-Image wird aus dem offiziellen Upstream-Dockerfile gebaut.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -106,7 +106,7 @@
         "containers": [
           {
             "name": "app",
-            "image": "ghcr.io/REPLACE_OWNER/kiunit-openheatloss:BUILD_REQUIRED",
+            "image": "ghcr.io/matze1127-debug/kiunit-openheatloss:latest",
             "imagePullPolicy": "IfNotPresent",
             "resources": {
               "requests": {
