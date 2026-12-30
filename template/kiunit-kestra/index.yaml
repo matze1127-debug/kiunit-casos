@@ -1,0 +1,547 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-kestra"
+  },
+  "spec": {
+    "title": "Kestra Open Source",
+    "url": "https://github.com/kestra-io/kestra",
+    "gitRepo": "https://github.com/kestra-io/kestra",
+    "author": "KI Unit",
+    "description": "Workflow- und Datenprozess-Orchestrierung mit Weboberfläche, persistentem PostgreSQL und der freien vollständigen Plugin-Ausgabe.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-kestra-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-kestra-${{ random(8) }}"
+      },
+      "postgres_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "ki_web_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "ki_public_url": {
+        "description": "Öffentliche HTTPS-Basisadresse",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-kestra/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-kestra/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}",
+    "KI_WEB_PASSWORD": "${{ defaults.ki_web_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "10Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-storage"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "10Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "database"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-database",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-database"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-database"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "database",
+            "image": "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KI_WEB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KI_WEB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "kestra"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "kestra"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "KI_APP_ORIGIN",
+                "value": "${{ defaults.app_name }}-app:8080"
+              },
+              {
+                "name": "KESTRA_CONFIGURATION",
+                "value": "datasources:\n  postgres:\n    url: jdbc:postgresql://${{ defaults.app_name }}-database:5432/kestra\n    driverClassName: org.postgresql.Driver\n    username: kestra\n    password: $(POSTGRES_PASSWORD)\nkestra:\n  repository:\n    type: postgres\n  storage:\n    type: local\n    local:\n      base-path: /app/storage\n  queue:\n    type: postgres\n  tasks:\n    tmp-dir:\n      path: /tmp/kestra-wd/tmp\n  url: ${{ inputs.ki_public_url }}\n"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p5432",
+                "containerPort": 5432,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/postgresql/data"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-database"
+    },
+    "ports": [
+      {
+        "name": "p5432",
+        "port": 5432,
+        "targetPort": "p5432",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-app",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "kestra/kestra:v2.1.0@sha256:8c147902ddba73aa0937664325f5634746ee77dab413b31c427e166c5a339b93",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KI_WEB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KI_WEB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "kestra"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "kestra"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "KI_APP_ORIGIN",
+                "value": "${{ defaults.app_name }}-app:8080"
+              },
+              {
+                "name": "KESTRA_CONFIGURATION",
+                "value": "datasources:\n  postgres:\n    url: jdbc:postgresql://${{ defaults.app_name }}-database:5432/kestra\n    driverClassName: org.postgresql.Driver\n    username: kestra\n    password: $(POSTGRES_PASSWORD)\nkestra:\n  repository:\n    type: postgres\n  storage:\n    type: local\n    local:\n      base-path: /app/storage\n  queue:\n    type: postgres\n  tasks:\n    tmp-dir:\n      path: /tmp/kestra-wd/tmp\n  url: ${{ inputs.ki_public_url }}\n"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/app/storage"
+              }
+            ],
+            "command": [
+              "docker-entrypoint.sh",
+              "server",
+              "standalone"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-gateway",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "gateway"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-gateway"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-gateway"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "gateway",
+            "image": "caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.05",
+                "memory": "64Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "KI_WEB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KI_WEB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "kestra"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "kestra"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "KI_APP_ORIGIN",
+                "value": "${{ defaults.app_name }}-app:8080"
+              },
+              {
+                "name": "KESTRA_CONFIGURATION",
+                "value": "datasources:\n  postgres:\n    url: jdbc:postgresql://${{ defaults.app_name }}-database:5432/kestra\n    driverClassName: org.postgresql.Driver\n    username: kestra\n    password: $(POSTGRES_PASSWORD)\nkestra:\n  repository:\n    type: postgres\n  storage:\n    type: local\n    local:\n      base-path: /app/storage\n  queue:\n    type: postgres\n  tasks:\n    tmp-dir:\n      path: /tmp/kestra-wd/tmp\n  url: ${{ inputs.ki_public_url }}\n"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "export KI_WEB_HASH=\"$(caddy hash-password --plaintext \"$KI_WEB_PASSWORD\")\"\ncat > /tmp/Caddyfile <<'CADDY'\n:8080 {\n  basic_auth {\n    admin {$KI_WEB_HASH}\n  }\n  reverse_proxy {$KI_APP_ORIGIN} {\n    header_up -Authorization\n  }\n}\nCADDY\nexec caddy run --config /tmp/Caddyfile --adapter caddyfile\n"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-gateway"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-gateway"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-gateway-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-gateway",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
