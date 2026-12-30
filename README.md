@@ -3,10 +3,12 @@
 This repository is the **CasOS-compatible output** of the KI Unit catalog. The upstream Insula repository remains the source of truth and is never modified by this project.
 
 - Source: https://github.com/matze1127-debug/ki-unit-insula-100
-- Output: `template/<app-id>/index.yaml` (CasOS / Sealos template format)
+- Output: `template/<app-id>/index.yaml` (CasOS / Sealos template format), including CasOS app-manager labels and native `App` resources for public web apps
 - Catalog name: **kiunit**
 - Total source applications: **100**
 - Generated CasOS templates: **100**
+- CasOS manager labels: **100/100**
+- CasOS `App` resources: **99/100** (the internal Grafana MCP service has no public ingress and therefore no clickable app link)
 - HaVeWa / Hausverwaltung is included as `kiunit-havewa`: https://github.com/fgilde/hausverwaltung
 
 ## Build
@@ -38,7 +40,7 @@ JSON objects separated by YAML document markers are valid YAML 1.2 and are used 
 - CasOS Preview: not tested.
 - GitHub Actions runner: currently queued; hosted CI has not yet reported a successful run.
 
-The generated templates are a complete static conversion, **not a production certification**. Review the report and use CasOS Preview before deploying. Database initialization logic, custom image builds, host networking, and app-specific bootstrap assumptions may still require individual attention.
+The upstream catalog flags n8n for a separate license review; this is recorded in `catalog-report.json`. The generated templates are a complete static conversion, **not a production certification**. Review the report and use CasOS Preview before deploying. Database initialization logic, custom image builds, host networking, and app-specific bootstrap assumptions may still require individual attention.
 
 ## CasOS source configuration
 
