@@ -1,0 +1,1546 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-zammad"
+  },
+  "spec": {
+    "title": "Zammad",
+    "url": "https://github.com/zammad/zammad",
+    "gitRepo": "https://github.com/zammad/zammad",
+    "author": "KI Unit",
+    "description": "Mehrkanal-Helpdesk mit Tickets, Kundendaten, Wissensartikeln und Teamprozessen.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "communication"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-zammad-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-zammad-${{ random(8) }}"
+      },
+      "postgres_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "zammad_fqdn": {
+        "description": "Hostname der Insula-Domain ohne https:// und ohne Pfad.",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-zammad/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-zammad/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "4Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cache"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "4Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-storage"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "4Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "database"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-database",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-database"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-database"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "database",
+            "image": "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p5432",
+                "containerPort": 5432,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "database",
+                "mountPath": "/var/lib/postgresql/data"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "database",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-database"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-database"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-database"
+    },
+    "ports": [
+      {
+        "name": "p5432",
+        "port": 5432,
+        "targetPort": "p5432",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cache",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "cache"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-cache",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-cache"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-cache"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "cache",
+            "image": "valkey/valkey:8.1-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p6379",
+                "containerPort": 6379,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "cache",
+                "mountPath": "/data"
+              }
+            ],
+            "command": [
+              "/usr/local/bin/docker-entrypoint.sh",
+              "valkey-server",
+              "--appendonly",
+              "yes"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "cache",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-cache"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-cache"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-cache"
+    },
+    "ports": [
+      {
+        "name": "p6379",
+        "port": 6379,
+        "targetPort": "p6379",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-memcache",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "memcache"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-memcache"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-memcache"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "memcache",
+            "image": "memcached:1.6-alpine@sha256:084fb554292d1447bc2c68b80c2331b98834514f56c866bc21a61be3c2ee376d",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p11211",
+                "containerPort": 11211,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": []
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-memcache"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-memcache"
+    },
+    "ports": [
+      {
+        "name": "p11211",
+        "port": 11211,
+        "targetPort": "p11211",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-init",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "init"
+    }
+  },
+  "spec": {
+    "backoffLimit": 3,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-init"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "init",
+            "image": "ghcr.io/zammad/zammad:7.3.1-0000@sha256:46921a3fdbcd9be8171d98347ff314892f354eee6fcde8bd11245d63200ddbf3",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/opt/zammad/storage"
+              }
+            ],
+            "command": [
+              "/opt/zammad/bin/docker-entrypoint",
+              "zammad-init"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ],
+        "restartPolicy": "OnFailure"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-rails",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "rails"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-rails",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-rails"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-rails"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "rails",
+            "image": "ghcr.io/zammad/zammad:7.3.1-0000@sha256:46921a3fdbcd9be8171d98347ff314892f354eee6fcde8bd11245d63200ddbf3",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p3000",
+                "containerPort": 3000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/opt/zammad/storage"
+              }
+            ],
+            "command": [
+              "/opt/zammad/bin/docker-entrypoint",
+              "zammad-railsserver"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-rails"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-rails"
+    },
+    "ports": [
+      {
+        "name": "p3000",
+        "port": 3000,
+        "targetPort": "p3000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-websocket",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "websocket"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-websocket",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-websocket"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-websocket"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "websocket",
+            "image": "ghcr.io/zammad/zammad:7.3.1-0000@sha256:46921a3fdbcd9be8171d98347ff314892f354eee6fcde8bd11245d63200ddbf3",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p6042",
+                "containerPort": 6042,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/opt/zammad/storage"
+              }
+            ],
+            "command": [
+              "/opt/zammad/bin/docker-entrypoint",
+              "zammad-websocket"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-websocket"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-websocket"
+    },
+    "ports": [
+      {
+        "name": "p6042",
+        "port": 6042,
+        "targetPort": "p6042",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-scheduler",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "scheduler"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-scheduler",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-scheduler"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-scheduler"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "scheduler",
+            "image": "ghcr.io/zammad/zammad:7.3.1-0000@sha256:46921a3fdbcd9be8171d98347ff314892f354eee6fcde8bd11245d63200ddbf3",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/opt/zammad/storage"
+              }
+            ],
+            "command": [
+              "/opt/zammad/bin/docker-entrypoint",
+              "zammad-scheduler"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-nginx",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "nginx"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-nginx",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-nginx"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-nginx"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "nginx",
+            "image": "ghcr.io/zammad/zammad:7.3.1-0000@sha256:46921a3fdbcd9be8171d98347ff314892f354eee6fcde8bd11245d63200ddbf3",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "POSTGRES_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "POSTGRES_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "POSTGRES_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "POSTGRESQL_DB",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_HOST",
+                "value": "${{ defaults.app_name }}-database"
+              },
+              {
+                "name": "POSTGRESQL_PORT",
+                "value": "5432"
+              },
+              {
+                "name": "POSTGRESQL_USER",
+                "value": "zammad"
+              },
+              {
+                "name": "POSTGRESQL_PASS",
+                "value": "$(POSTGRES_PASSWORD)"
+              },
+              {
+                "name": "POSTGRESQL_DB_CREATE",
+                "value": "false"
+              },
+              {
+                "name": "POSTGRESQL_OPTIONS",
+                "value": "?pool=50"
+              },
+              {
+                "name": "MEMCACHE_SERVERS",
+                "value": "${{ defaults.app_name }}-memcache:11211"
+              },
+              {
+                "name": "REDIS_URL",
+                "value": "redis://${{ defaults.app_name }}-cache:6379"
+              },
+              {
+                "name": "ELASTICSEARCH_ENABLED",
+                "value": "false"
+              },
+              {
+                "name": "NGINX_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "NGINX_SERVER_SCHEME",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_HTTP_TYPE",
+                "value": "https"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_HOST",
+                "value": "${{ defaults.app_name }}-rails"
+              },
+              {
+                "name": "ZAMMAD_RAILSSERVER_PORT",
+                "value": "3000"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_HOST",
+                "value": "${{ defaults.app_name }}-websocket"
+              },
+              {
+                "name": "ZAMMAD_WEBSOCKET_PORT",
+                "value": "6042"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "storage",
+                "mountPath": "/opt/zammad/storage"
+              }
+            ],
+            "command": [
+              "/opt/zammad/bin/docker-entrypoint",
+              "zammad-nginx"
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 300
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 300
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "storage",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-storage"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-nginx"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-nginx"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-nginx-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-nginx",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
