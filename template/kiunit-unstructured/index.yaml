@@ -1,0 +1,167 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-unstructured"
+  },
+  "spec": {
+    "title": "Unstructured",
+    "url": "https://github.com/unstructured-io/unstructured",
+    "gitRepo": "https://github.com/unstructured-io/unstructured",
+    "author": "KI Unit",
+    "description": "Unstructured is an open-source ETL tool that converts complex documents (PDF, HTML, Word, Excel, images and 50+ other file types) into clean, structured JSON for language models. This template deploys the official Unstructured API server for document parsing.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "productivity"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-unstructured-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-unstructured-${{ random(8) }}"
+      }
+    },
+    "inputs": {},
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-unstructured/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-unstructured/icon.svg"
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-unstructured",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "unstructured"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-unstructured"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-unstructured"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "unstructured",
+            "image": "quay.io/unstructured-io/unstructured-api:0.1.16@sha256:2cb743acbd3db1cc42f73cd76615500c413be11a7abc6a73e079382f7b58a5c4",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.5",
+                "memory": "512Mi"
+              }
+            },
+            "env": [],
+            "ports": [
+              {
+                "name": "p8000",
+                "containerPort": 8000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-unstructured"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-unstructured"
+    },
+    "ports": [
+      {
+        "name": "p8000",
+        "port": 8000,
+        "targetPort": "p8000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-unstructured-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-unstructured",
+                  "port": {
+                    "number": 8000
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
