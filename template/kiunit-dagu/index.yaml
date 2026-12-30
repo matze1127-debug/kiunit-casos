@@ -1,0 +1,252 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-dagu"
+  },
+  "spec": {
+    "title": "Dagu",
+    "url": "https://github.com/dagucloud/dagu",
+    "gitRepo": "https://github.com/dagucloud/dagu",
+    "author": "KI Unit",
+    "description": "Powerful Cron alternative with a Web UI. It allows you to define dependencies between commands as a Directed Acyclic Graph (DAG) in a declarative YAML format.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "automation"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-dagu-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-dagu-${{ random(8) }}"
+      },
+      "kiunit_admin_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {},
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-dagu/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-dagu/icon.svg"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "KIUNIT_ADMIN_PASSWORD": "${{ defaults.kiunit_admin_password }}"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-dagu-data"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "resources": {
+      "requests": {
+        "storage": "2Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "StatefulSet",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-dagu",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "dagu"
+    }
+  },
+  "spec": {
+    "serviceName": "${{ defaults.app_name }}-dagu",
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-dagu"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-dagu"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "dagu",
+            "image": "ghcr.io/dagucloud/dagu:2.25.4@sha256:2efcbef3e8fdd0edfc04ce4ca4fe60c7191343673a436d6c5758ca93623ef0c2",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.5",
+                "memory": "512Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "KIUNIT_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "KIUNIT_ADMIN_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "DAGU_HOST",
+                "value": "0.0.0.0"
+              },
+              {
+                "name": "DAGU_PORT",
+                "value": "8080"
+              },
+              {
+                "name": "DAGU_AUTH_MODE",
+                "value": "basic"
+              },
+              {
+                "name": "DAGU_AUTH_BASIC_USERNAME",
+                "value": "admin"
+              },
+              {
+                "name": "DAGU_AUTH_BASIC_PASSWORD",
+                "value": "$(KIUNIT_ADMIN_PASSWORD)"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8080",
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "dagu-data",
+                "mountPath": "/var/lib/dagu"
+              }
+            ],
+            "command": [
+              "/usr/local/bin/tini",
+              "-g",
+              "--",
+              "/entrypoint.sh",
+              "dagu",
+              "start-all"
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8080
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "dagu-data",
+            "persistentVolumeClaim": {
+              "claimName": "${{ defaults.app_name }}-dagu-data"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-dagu"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-dagu"
+    },
+    "ports": [
+      {
+        "name": "p8080",
+        "port": 8080,
+        "targetPort": "p8080",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "Ingress",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-dagu-ingress",
+    "annotations": {
+      "kubernetes.io/ingress.class": "nginx",
+      "nginx.ingress.kubernetes.io/ssl-redirect": "true",
+      "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+      "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600"
+    }
+  },
+  "spec": {
+    "rules": [
+      {
+        "host": "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}",
+        "http": {
+          "paths": [
+            {
+              "path": "/",
+              "pathType": "Prefix",
+              "backend": {
+                "service": {
+                  "name": "${{ defaults.app_name }}-dagu",
+                  "port": {
+                    "number": 8080
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tls": [
+      {
+        "hosts": [
+          "${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
+        ],
+        "secretName": "${{ SEALOS_CERT_SECRET_NAME }}"
+      }
+    ]
+  }
+}
