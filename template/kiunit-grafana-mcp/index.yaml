@@ -1,0 +1,178 @@
+{
+  "apiVersion": "app.sealos.io/v1",
+  "kind": "Template",
+  "metadata": {
+    "name": "kiunit-grafana-mcp"
+  },
+  "spec": {
+    "title": "Grafana MCP",
+    "url": "https://github.com/grafana/mcp-grafana",
+    "gitRepo": "https://github.com/grafana/mcp-grafana",
+    "author": "KI Unit",
+    "description": "Offizieller MCP-Dienst für den Zugriff von Hermes auf ein konfiguriertes Grafana.",
+    "templateType": "inline",
+    "locale": "de",
+    "categories": [
+      "monitoring"
+    ],
+    "defaults": {
+      "app_name": {
+        "type": "string",
+        "value": "kiunit-grafana-mcp-${{ random(6) }}"
+      },
+      "app_host": {
+        "type": "string",
+        "value": "kiunit-grafana-mcp-${{ random(8) }}"
+      },
+      "mcp_grafana_server_token": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      }
+    },
+    "inputs": {
+      "grafana_url": {
+        "description": "Grafana-URL",
+        "type": "string",
+        "required": true
+      },
+      "grafana_service_account_token": {
+        "description": "Grafana Service-Account-Token",
+        "type": "string",
+        "required": true
+      }
+    },
+    "draft": false,
+    "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-grafana-mcp/README.md",
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-grafana-mcp/icon.png"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Secret",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-secrets"
+  },
+  "type": "Opaque",
+  "stringData": {
+    "MCP_GRAFANA_SERVER_TOKEN": "${{ defaults.mcp_grafana_server_token }}",
+    "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${{ inputs.grafana_service_account_token }}"
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app",
+    "labels": {
+      "app.kubernetes.io/instance": "${{ defaults.app_name }}",
+      "app.kubernetes.io/name": "app"
+    }
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "${{ defaults.app_name }}-app"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "${{ defaults.app_name }}-app"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "app",
+            "image": "grafana/mcp-grafana:latest@sha256:fcdba8b0cbab05b26699f4d22747d44616da3e5258fb4d8a47342d73fdd95ebd",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "requests": {
+                "cpu": "0.5",
+                "memory": "512Mi"
+              }
+            },
+            "env": [
+              {
+                "name": "MCP_GRAFANA_SERVER_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MCP_GRAFANA_SERVER_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "GRAFANA_SERVICE_ACCOUNT_TOKEN"
+                  }
+                }
+              },
+              {
+                "name": "KIUNIT_MCP_ALLOWED_HOSTS",
+                "value": "${{ defaults.app_name }}-app:8000,${{ defaults.app_name }}-app,localhost:8000,127.0.0.1:8000"
+              }
+            ],
+            "ports": [
+              {
+                "name": "p8000",
+                "containerPort": 8000,
+                "protocol": "TCP"
+              }
+            ],
+            "volumeMounts": [],
+            "command": [
+              "/bin/sh",
+              "-ec",
+              "exec /app/mcp-grafana -t streamable-http --address :8000 --allowed-hosts \"$KIUNIT_MCP_ALLOWED_HOSTS\""
+            ],
+            "readinessProbe": {
+              "tcpSocket": {
+                "port": 8000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            },
+            "livenessProbe": {
+              "tcpSocket": {
+                "port": 8000
+              },
+              "periodSeconds": 30,
+              "initialDelaySeconds": 60
+            }
+          }
+        ],
+        "volumes": []
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "${{ defaults.app_name }}-app"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "${{ defaults.app_name }}-app"
+    },
+    "ports": [
+      {
+        "name": "p8000",
+        "port": 8000,
+        "targetPort": "p8000",
+        "protocol": "TCP"
+      }
+    ]
+  }
+}
