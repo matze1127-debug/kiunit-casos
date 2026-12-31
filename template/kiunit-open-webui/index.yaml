@@ -9,7 +9,7 @@
     "url": "https://openwebui.com",
     "gitRepo": "https://openwebui.com",
     "author": "KI Unit",
-    "description": "Mehrbenutzer-Webchat, beim One-Click-Start automatisch mit dem CasOS-internen Ollama verbunden. Lokale Chatmodelle und Dokumentenwissen; Ollama-Modelle erscheinen über die interne Verbindung.",
+    "description": "Open WebUI mit dem CasOS-Standardmodell Mistral 5 Nano Q4_K_M und internem Ollama-Endpunkt.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -55,6 +55,11 @@
         "type": "string",
         "required": false,
         "default": "false"
+      },
+      "default_models": {
+        "description": "Configuration DEFAULT_MODELS",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -200,6 +205,10 @@
               {
                 "name": "OLLAMA_BASE_URL",
                 "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
+              },
+              {
+                "name": "DEFAULT_MODELS",
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               }
             ],
             "ports": [

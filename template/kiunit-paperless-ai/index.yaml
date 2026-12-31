@@ -9,7 +9,7 @@
     "url": "https://github.com/clusterzx/paperless-ai",
     "gitRepo": "https://github.com/clusterzx/paperless-ai",
     "author": "KI Unit",
-    "description": "Lokale KI-Ergänzung für Paperless-ngx, beim One-Click-Start mit CasOS-Ollama verbunden (qwen3:4b; Embeddings nomic-embed-text:latest). Paperless-URL und API-Token werden nach dem Start eingetragen.",
+    "description": "Paperless-AI mit CasOS-Standardmodell Mistral 5 Nano Q4_K_M, 65.536 Kontexttokens und nomic-embed-text für RAG.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -194,11 +194,11 @@
               },
               {
                 "name": "OLLAMA_MODEL",
-                "value": "qwen3:4b"
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               },
               {
                 "name": "OLLAMA_NUM_CTX",
-                "value": "16384"
+                "value": "65536"
               },
               {
                 "name": "OLLAMA_THINK",
@@ -392,11 +392,11 @@
               },
               {
                 "name": "OLLAMA_MODEL",
-                "value": "qwen3:4b"
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               },
               {
                 "name": "OLLAMA_NUM_CTX",
-                "value": "16384"
+                "value": "65536"
               },
               {
                 "name": "OLLAMA_THINK",

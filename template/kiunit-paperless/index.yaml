@@ -9,7 +9,7 @@
     "url": "https://github.com/paperless-ngx/paperless-ngx",
     "gitRepo": "https://github.com/paperless-ngx/paperless-ngx",
     "author": "KI Unit",
-    "description": "Dokumentenarchiv mit OCR, Volltextsuche, Tags und automatischem Posteingang. Die optionale integrierte KI-Funktion ist beim One-Click-Start mit CasOS-Ollama (qwen3:4b) verbunden.",
+    "description": "Paperless-ngx mit integrierter KI auf dem CasOS-Standardmodell Mistral 5 Nano Q4_K_M über internes Ollama.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -347,7 +347,7 @@
               },
               {
                 "name": "PAPERLESS_AI_LLM_MODEL",
-                "value": "qwen3:4b"
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               },
               {
                 "name": "PAPERLESS_AI_LLM_ENDPOINT",
@@ -628,7 +628,7 @@
               },
               {
                 "name": "PAPERLESS_AI_LLM_MODEL",
-                "value": "qwen3:4b"
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               },
               {
                 "name": "PAPERLESS_AI_LLM_ENDPOINT",
@@ -816,7 +816,7 @@
               },
               {
                 "name": "PAPERLESS_AI_LLM_MODEL",
-                "value": "qwen3:4b"
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               },
               {
                 "name": "PAPERLESS_AI_LLM_ENDPOINT",

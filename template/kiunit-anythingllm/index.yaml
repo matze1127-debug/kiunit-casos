@@ -9,7 +9,7 @@
     "url": "https://github.com/mintplex-labs/anything-llm",
     "gitRepo": "https://github.com/mintplex-labs/anything-llm",
     "author": "KI Unit",
-    "description": "Lokaler Dokumentenchat, beim One-Click-Start automatisch mit CasOS-Ollama für Chat und Embeddings verbunden (qwen3:4b und nomic-embed-text:latest).",
+    "description": "AnythingLLM mit CasOS-Standardmodell Mistral 5 Nano Q4_K_M, 65.536 Kontexttokens und nomic-embed-text für Embeddings.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -254,11 +254,11 @@
               },
               {
                 "name": "OLLAMA_MODEL_PREF",
-                "value": "qwen3:4b"
+                "value": "mistral-5-nano:95b-a7b-q4_K_M"
               },
               {
                 "name": "OLLAMA_MODEL_TOKEN_LIMIT",
-                "value": "16384"
+                "value": "65536"
               },
               {
                 "name": "EMBEDDING_BASE_PATH",
