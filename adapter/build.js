@@ -65,3 +65,5 @@ console.log(JSON.stringify({
   license_review_apps: report.license_review_apps
 }, null, 2));
 if (report.errors.length || report.converted !== report.total_manifests) process.exit(1);
+
+// Catalog refresh: include Akkudoktor EOS (kiunit-eos) from the source catalog.
