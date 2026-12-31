@@ -1,10 +1,10 @@
 {
   "source": "https://github.com/matze1127-debug/ki-unit-insula-100",
   "catalog": "kiunit",
-  "total_manifests": 100,
-  "converted": 100,
-  "draft": 8,
-  "ready_static": 92,
+  "total_manifests": 105,
+  "converted": 105,
+  "draft": 12,
+  "ready_static": 93,
   "errors": [],
   "apps": [
     {
@@ -91,6 +91,21 @@
       "warnings": [],
       "blockers": [],
       "draft": false,
+      "license_attention": false
+    },
+    {
+      "id": "kiunit-bimrocket",
+      "name": "BIMROCKET – Open-BIM-Plattform",
+      "version": "1.0-alpha-14",
+      "resources": 9,
+      "casos_app_resource": true,
+      "casos_manager_labels": true,
+      "warnings": [],
+      "blockers": [
+        "server: build/replace placeholder image",
+        "database: build/replace placeholder image"
+      ],
+      "draft": true,
       "license_attention": false
     },
     {
@@ -270,6 +285,18 @@
       "name": "Easy!Appointments Terminbuchung",
       "version": "1.6.1",
       "resources": 9,
+      "casos_app_resource": true,
+      "casos_manager_labels": true,
+      "warnings": [],
+      "blockers": [],
+      "draft": false,
+      "license_attention": false
+    },
+    {
+      "id": "kiunit-eos",
+      "name": "Akkudoktor EOS – Energy Optimization System",
+      "version": "0.4.2",
+      "resources": 6,
       "casos_app_resource": true,
       "casos_manager_labels": true,
       "warnings": [],
@@ -714,6 +741,21 @@
       "license_attention": false
     },
     {
+      "id": "kiunit-lxcars",
+      "name": "LxCars – Werkstatt & Autohaus",
+      "version": "community",
+      "resources": 9,
+      "casos_app_resource": true,
+      "casos_manager_labels": true,
+      "warnings": [],
+      "blockers": [
+        "app: build/replace placeholder image",
+        "database: build/replace placeholder image"
+      ],
+      "draft": true,
+      "license_attention": false
+    },
+    {
       "id": "kiunit-markitdown-mcp",
       "name": "MarkItDown MCP",
       "version": "2026.12.4",
@@ -984,6 +1026,21 @@
       "license_attention": false
     },
     {
+      "id": "kiunit-openxe",
+      "name": "OpenXE ERP",
+      "version": "community",
+      "resources": 9,
+      "casos_app_resource": true,
+      "casos_manager_labels": true,
+      "warnings": [],
+      "blockers": [
+        "app: build/replace placeholder image",
+        "database: build/replace placeholder image"
+      ],
+      "draft": true,
+      "license_attention": false
+    },
+    {
       "id": "kiunit-pairdrop",
       "name": "PairDrop",
       "version": "2026.12.4",
@@ -1152,6 +1209,21 @@
       "license_attention": false
     },
     {
+      "id": "kiunit-torqvoice",
+      "name": "Torqvoice Werkstattverwaltung",
+      "version": "main",
+      "resources": 8,
+      "casos_app_resource": true,
+      "casos_manager_labels": true,
+      "warnings": [],
+      "blockers": [
+        "app: build/replace placeholder image",
+        "database: build/replace placeholder image"
+      ],
+      "draft": true,
+      "license_attention": true
+    },
+    {
       "id": "kiunit-unstructured",
       "name": "Unstructured",
       "version": "2026.12.4",
@@ -1226,11 +1298,12 @@
   ],
   "errors_count": 0,
   "license_review_apps": [
-    "kiunit-n8n"
+    "kiunit-n8n",
+    "kiunit-torqvoice"
   ],
   "casos_management": {
-    "resource_manager_labels": 100,
-    "app_resources": 99,
+    "resource_manager_labels": 105,
+    "app_resources": 104,
     "without_public_app_link": [
       "kiunit-grafana-mcp"
     ]
