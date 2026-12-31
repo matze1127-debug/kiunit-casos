@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const buildTemplate = require("./converter.js");
 
+// Catalog source is fetched from ki-unit-insula-100; new manifest directories are discovered automatically.
 const sourceRoot = path.resolve(process.argv[2] || "source");
 const outputRoot = path.resolve("template");
 const report = {
