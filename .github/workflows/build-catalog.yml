@@ -83,18 +83,21 @@ jobs:
               return {e["name"]: e.get("value") for e in container.get("env", []) if "value" in e}
           open_webui_env = env_for("kiunit-open-webui")
           assert open_webui_env.get("OLLAMA_BASE_URL") == ollama_url
+          assert open_webui_env.get("DEFAULT_MODELS") == "mistral-5-nano:95b-a7b-q4_K_M"
           assert open_webui_env.get("ENABLE_OLLAMA_API") == "true"
           anything_env = env_for("kiunit-anythingllm")
           assert anything_env.get("LLM_PROVIDER") == "ollama"
           assert anything_env.get("OLLAMA_BASE_PATH") == ollama_url
-          assert anything_env.get("OLLAMA_MODEL_PREF") == "qwen3:4b"
+          assert anything_env.get("OLLAMA_MODEL_PREF") == "mistral-5-nano:95b-a7b-q4_K_M"
+          assert anything_env.get("OLLAMA_MODEL_TOKEN_LIMIT") == "65536"
           assert anything_env.get("EMBEDDING_ENGINE") == "ollama"
           assert anything_env.get("EMBEDDING_BASE_PATH") == ollama_url
           assert anything_env.get("EMBEDDING_MODEL_PREF") == "nomic-embed-text:latest"
           paperless_ai_env = env_for("kiunit-paperless-ai")
           assert paperless_ai_env.get("AI_PROVIDER") == "ollama"
           assert paperless_ai_env.get("OLLAMA_API_URL") == ollama_url
-          assert paperless_ai_env.get("OLLAMA_MODEL") == "qwen3:4b"
+          assert paperless_ai_env.get("OLLAMA_MODEL") == "mistral-5-nano:95b-a7b-q4_K_M"
+          assert paperless_ai_env.get("OLLAMA_NUM_CTX") == "65536"
           paperless_env = env_for("kiunit-paperless")
           assert paperless_env.get("PAPERLESS_AI_ENABLED") == "true"
           assert paperless_env.get("PAPERLESS_AI_LLM_BACKEND") == "ollama"
@@ -110,7 +113,7 @@ jobs:
 
           agent_zero_env = all_env_for("kiunit-agent-zero")
           assert agent_zero_env.get("A0_SET_chat_model_provider") == "ollama"
-          assert agent_zero_env.get("A0_SET_chat_model_name") == "qwen3:4b"
+          assert agent_zero_env.get("A0_SET_chat_model_name") == "mistral-5-nano:95b-a7b-q4_K_M"
           assert agent_zero_env.get("A0_SET_chat_model_api_base") == ollama_url
           langflow_env = all_env_for("kiunit-langflow")
           assert langflow_env.get("OLLAMA_BASE_URL") == ollama_url
