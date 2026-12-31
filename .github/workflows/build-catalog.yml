@@ -74,6 +74,7 @@ jobs:
           eos_services = [d for d in eos_docs if d.get("kind") == "Service"]
           assert any(any(p["port"] == 8503 for p in s["spec"]["ports"]) for s in eos_services)
           assert any(any(p["port"] == 8504 for p in s["spec"]["ports"]) for s in eos_services)
+          assert eos_workload["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] == 60
           print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
           PY
       - name: Publish generated templates and report
