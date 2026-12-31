@@ -35,12 +35,17 @@ jobs:
           import json
           from pathlib import Path
           import yaml
+
+          source_index = json.loads(Path("source/apps.json").read_text())
+          expected = len(source_index["apps"])
           report = json.loads(Path("catalog-report.json").read_text())
           files = sorted(Path("template").glob("*/index.yaml"))
-          assert report["total_manifests"] == 100, report["total_manifests"]
-          assert report["converted"] == 100, report["converted"]
+          assert report["total_manifests"] == expected, (report["total_manifests"], expected)
+          assert report["converted"] == expected, (report["converted"], expected)
           assert report["errors_count"] == 0, report["errors"]
-          assert len(files) == 100, len(files)
+          assert len(files) == expected, (len(files), expected)
+
+          parsed = {}
           for file in files:
               docs = list(yaml.safe_load_all(file.read_text()))
               assert docs and docs[0]["apiVersion"] == "app.sealos.io/v1", file
@@ -51,8 +56,24 @@ jobs:
                   assert doc.get("metadata", {}).get("labels", {}).get("cloud.sealos.io/app-deploy-manager"), file
               if any(doc.get("kind") == "Ingress" for doc in docs[1:]):
                   assert any(doc.get("kind") == "App" for doc in docs[1:]), file
-          assert any(x["id"] == "kiunit-hermes" for x in report["apps"])
-          assert any(x["id"] == "kiunit-havewa" for x in report["apps"])
+              parsed[file.parent.name] = docs
+
+          for required in ("kiunit-hermes", "kiunit-havewa", "kiunit-eos"):
+              assert required in parsed, f"missing required template: {required}"
+
+          eos_docs = parsed["kiunit-eos"]
+          eos_workload = next(d for d in eos_docs if d.get("kind") in ("Deployment", "StatefulSet"))
+          eos_container = eos_workload["spec"]["template"]["spec"]["containers"][0]
+          assert eos_container["image"] == "akkudoktor/eos:0.4.2", eos_container["image"]
+          assert any(p["containerPort"] == 8503 for p in eos_container["ports"])
+          assert any(p["containerPort"] == 8504 for p in eos_container["ports"])
+          eos_secret = next(d for d in eos_docs if d.get("kind") == "Secret")
+          assert "EOS_SERVER__EOSDASH_SESSKEY" in eos_secret["stringData"]
+          eos_ingress = next(d for d in eos_docs if d.get("kind") == "Ingress")
+          assert eos_ingress["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]["port"]["number"] == 8504
+          eos_services = [d for d in eos_docs if d.get("kind") == "Service"]
+          assert any(any(p["port"] == 8503 for p in s["spec"]["ports"]) for s in eos_services)
+          assert any(any(p["port"] == 8504 for p in s["spec"]["ports"]) for s in eos_services)
           print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
           PY
       - name: Publish generated templates and report
