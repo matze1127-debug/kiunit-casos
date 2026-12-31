@@ -116,6 +116,8 @@ jobs:
           assert langflow_env.get("OLLAMA_BASE_URL") == ollama_url
           khoj_env = all_env_for("kiunit-khoj")
           assert khoj_env.get("OPENAI_BASE_URL") == ollama_url + "/v1/"
+          vane_env = all_env_for("kiunit-perplexica")
+          assert vane_env.get("OLLAMA_API_URL") == ollama_url
           print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
           PY
       - name: Publish generated templates and report
