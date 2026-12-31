@@ -5,15 +5,16 @@ This repository is the **CasOS-compatible output** of the KI Unit catalog. The u
 - Source: https://github.com/matze1127-debug/ki-unit-insula-100
 - Output: `template/<app-id>/index.yaml` (CasOS / Sealos template format), including CasOS app-manager labels and native `App` resources for public web apps
 - Catalog name: **kiunit**
-- Total source applications: **100**
-- Generated CasOS templates: **100**
-- CasOS manager labels: **100/100**
-- CasOS `App` resources: **99/100** (the internal Grafana MCP service has no public ingress and therefore no clickable app link)
+- Total source applications: **105**
+- Generated CasOS templates: **105**
+- CasOS manager labels: **105/105**
+- CasOS `App` resources: **104/105** (the internal Grafana MCP service has no public ingress and therefore no clickable app link)
+- Akkudoktor EOS is included as `kiunit-eos`: official image, internal REST API, public TLS dashboard, per-installation session secret and persistent `/data` volume. Runtime testing is still pending.
 - HaVeWa / Hausverwaltung is included as `kiunit-havewa`: https://github.com/fgilde/hausverwaltung
 
 ## Build
 
-GitHub Actions fetches the complete source repository, discovers every `kiunit-*/manifest.json`, converts it and publishes the generated CasOS templates plus `catalog-report.json`.
+GitHub Actions fetches the complete source repository, discovers every `kiunit-*/manifest.json`, converts it and publishes the generated CasOS templates plus `catalog-report.json`. The workflow derives its expected catalog size from `source/apps.json` and performs EOS-specific structural checks.
 
 Manual build:
 
@@ -34,11 +35,11 @@ JSON objects separated by YAML document markers are valid YAML 1.2 and are used 
 
 ## Validation status
 
-- Static inventory: 100/100 source manifests found.
-- Output inventory: 100/100 expected `template/<id>/index.yaml` paths present in this repository.
+- Static inventory: 105/105 source manifests expected.
+- Output inventory: 105/105 generated `template/<id>/index.yaml` paths expected after the current build.
 - Runtime deployment: not tested.
 - CasOS Preview: not tested.
-- GitHub Actions runner: currently queued; hosted CI has not yet reported a successful run.
+- EOS API/dashboard routing and persistence: statically checked by CI; runtime behavior still requires deployment testing.
 
 The upstream catalog flags n8n for a separate license review; this is recorded in `catalog-report.json`. The generated templates are a complete static conversion, **not a production certification**. Review the report and use CasOS Preview before deploying. Database initialization logic, custom image builds, host networking, and app-specific bootstrap assumptions may still require individual attention.
 
