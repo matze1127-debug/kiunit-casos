@@ -75,6 +75,30 @@ jobs:
           assert any(any(p["port"] == 8503 for p in s["spec"]["ports"]) for s in eos_services)
           assert any(any(p["port"] == 8504 for p in s["spec"]["ports"]) for s in eos_services)
           assert eos_workload["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] == 60
+          # Ollama defaults are pinned to the existing internal CasOS service.
+          ollama_url = "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
+          def env_for(app_id):
+              workload = next(d for d in parsed[app_id] if d.get("kind") in ("Deployment", "StatefulSet"))
+              container = workload["spec"]["template"]["spec"]["containers"][0]
+              return {e["name"]: e.get("value") for e in container.get("env", []) if "value" in e}
+          open_webui_env = env_for("kiunit-open-webui")
+          assert open_webui_env.get("OLLAMA_BASE_URL") == ollama_url
+          assert open_webui_env.get("ENABLE_OLLAMA_API") == "true"
+          anything_env = env_for("kiunit-anythingllm")
+          assert anything_env.get("LLM_PROVIDER") == "ollama"
+          assert anything_env.get("OLLAMA_BASE_PATH") == ollama_url
+          assert anything_env.get("OLLAMA_MODEL_PREF") == "qwen3:4b"
+          assert anything_env.get("EMBEDDING_ENGINE") == "ollama"
+          assert anything_env.get("EMBEDDING_BASE_PATH") == ollama_url
+          assert anything_env.get("EMBEDDING_MODEL_PREF") == "nomic-embed-text:latest"
+          paperless_ai_env = env_for("kiunit-paperless-ai")
+          assert paperless_ai_env.get("AI_PROVIDER") == "ollama"
+          assert paperless_ai_env.get("OLLAMA_API_URL") == ollama_url
+          assert paperless_ai_env.get("OLLAMA_MODEL") == "qwen3:4b"
+          paperless_env = env_for("kiunit-paperless")
+          assert paperless_env.get("PAPERLESS_AI_ENABLED") == "true"
+          assert paperless_env.get("PAPERLESS_AI_LLM_BACKEND") == "ollama"
+          assert paperless_env.get("PAPERLESS_AI_LLM_ENDPOINT") == ollama_url
           print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
           PY
       - name: Publish generated templates and report
