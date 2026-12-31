@@ -9,7 +9,7 @@
     "url": "https://github.com/ItzCrazyKns/Vane",
     "gitRepo": "https://github.com/ItzCrazyKns/Vane",
     "author": "KI Unit",
-    "description": "KI-gestützte Recherche mit integrierter SearXNG-Suche und lokal konfigurierbaren Modellen.",
+    "description": "KI-gestützte Recherche mit integrierter Suche; Vane erhält beim One-Click-Start die CasOS-Ollama-API-Adresse. Chat- und Embedding-Modell werden im Vane-Setup ausgewählt.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -35,6 +35,11 @@
         "type": "string",
         "required": false,
         "default": "admin"
+      },
+      "ollama_api_url": {
+        "description": "Configuration OLLAMA_API_URL",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -133,6 +138,10 @@
               {
                 "name": "KIUNIT_WEB_USER",
                 "value": "admin"
+              },
+              {
+                "name": "OLLAMA_API_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
@@ -299,6 +308,10 @@
               {
                 "name": "KIUNIT_WEB_USER",
                 "value": "admin"
+              },
+              {
+                "name": "OLLAMA_API_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
