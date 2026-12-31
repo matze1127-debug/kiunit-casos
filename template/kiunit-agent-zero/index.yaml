@@ -9,7 +9,7 @@
     "url": "https://github.com/agent0ai/agent-zero",
     "gitRepo": "https://github.com/agent0ai/agent-zero",
     "author": "KI Unit",
-    "description": "Agenten-Arbeitsplatz mit Browseroberfläche und persistenten eigenen Dateien innerhalb des App-Containers.",
+    "description": "Agenten-Arbeitsplatz mit Browseroberfläche und persistenten eigenen Dateien; Chatmodell beim One-Click-Start auf CasOS-Ollama (qwen3:4b) vorbelegt.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -35,6 +35,21 @@
         "type": "string",
         "required": false,
         "default": "admin"
+      },
+      "a0_set_chat_model_provider": {
+        "description": "Configuration A0_SET_chat_model_provider",
+        "type": "string",
+        "required": false
+      },
+      "a0_set_chat_model_name": {
+        "description": "Configuration A0_SET_chat_model_name",
+        "type": "string",
+        "required": false
+      },
+      "a0_set_chat_model_api_base": {
+        "description": "Configuration A0_SET_chat_model_api_base",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -133,6 +148,18 @@
               {
                 "name": "KIUNIT_WEB_USER",
                 "value": "admin"
+              },
+              {
+                "name": "A0_SET_chat_model_provider",
+                "value": "ollama"
+              },
+              {
+                "name": "A0_SET_chat_model_name",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "A0_SET_chat_model_api_base",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
@@ -299,6 +326,18 @@
               {
                 "name": "KIUNIT_WEB_USER",
                 "value": "admin"
+              },
+              {
+                "name": "A0_SET_chat_model_provider",
+                "value": "ollama"
+              },
+              {
+                "name": "A0_SET_chat_model_name",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "A0_SET_chat_model_api_base",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [

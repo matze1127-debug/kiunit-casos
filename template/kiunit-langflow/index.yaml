@@ -9,7 +9,7 @@
     "url": "https://github.com/langflow-ai/langflow",
     "gitRepo": "https://github.com/langflow-ai/langflow",
     "author": "KI Unit",
-    "description": "Visuelle Agenten- und KI-Workflows mit lokalem Modellanschluss, API und flowbezogenem MCP.",
+    "description": "Visuelle Agenten- und KI-Workflows; Langflow Assistant erhält beim One-Click-Start die CasOS-Ollama-Adresse. Einzelne Flow-Komponenten müssen im Flow verbunden werden.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -43,6 +43,11 @@
         "type": "string",
         "required": false,
         "default": "admin"
+      },
+      "ollama_base_url": {
+        "description": "Configuration OLLAMA_BASE_URL",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -215,6 +220,10 @@
               {
                 "name": "LANGFLOW_SUPERUSER",
                 "value": "admin"
+              },
+              {
+                "name": "OLLAMA_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
@@ -438,6 +447,10 @@
               {
                 "name": "LANGFLOW_SUPERUSER",
                 "value": "admin"
+              },
+              {
+                "name": "OLLAMA_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [

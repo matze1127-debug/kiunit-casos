@@ -9,7 +9,7 @@
     "url": "https://github.com/khoj-ai/khoj",
     "gitRepo": "https://github.com/khoj-ai/khoj",
     "author": "KI Unit",
-    "description": "Persönlicher KI-Wissensassistent mit lokaler Dokumentenbasis, eigener Suche und isoliertem Python-Sandboxdienst. Modellserver, API-Zugang und Chatmodell werden nach dem Start im Khoj-Adminbereich eingerichtet. Kein voreingestellter Cloud-Anbieter.",
+    "description": "Persönlicher KI-Wissensassistent mit lokaler Dokumentenbasis; OpenAI-kompatible Modell-API wird beim One-Click-Start auf CasOS-Ollama vorbelegt. Modellzuordnung im Khoj-Admin abschließen.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -61,6 +61,11 @@
         "description": "Öffentlicher Hostname ohne https://",
         "type": "string",
         "required": true
+      },
+      "openai_base_url": {
+        "description": "Configuration OPENAI_BASE_URL",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -352,6 +357,10 @@
               {
                 "name": "SEARXNG_SETTINGS_PATH",
                 "value": "/etc/searxng/settings.yml"
+              },
+              {
+                "name": "OPENAI_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434/v1/"
               }
             ],
             "ports": [
@@ -602,6 +611,10 @@
               {
                 "name": "SEARXNG_SETTINGS_PATH",
                 "value": "/etc/searxng/settings.yml"
+              },
+              {
+                "name": "OPENAI_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434/v1/"
               }
             ],
             "ports": [
@@ -824,6 +837,10 @@
               {
                 "name": "SEARXNG_SETTINGS_PATH",
                 "value": "/etc/searxng/settings.yml"
+              },
+              {
+                "name": "OPENAI_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434/v1/"
               }
             ],
             "ports": [
@@ -1017,6 +1034,10 @@
               {
                 "name": "SEARXNG_SETTINGS_PATH",
                 "value": "/etc/searxng/settings.yml"
+              },
+              {
+                "name": "OPENAI_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434/v1/"
               }
             ],
             "ports": [
@@ -1213,6 +1234,10 @@
               {
                 "name": "SEARXNG_SETTINGS_PATH",
                 "value": "/etc/searxng/settings.yml"
+              },
+              {
+                "name": "OPENAI_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434/v1/"
               }
             ],
             "ports": [
