@@ -66,4 +66,4 @@ console.log(JSON.stringify({
 }, null, 2));
 if (report.errors.length || report.converted !== report.total_manifests) process.exit(1);
 
-// Catalog refresh: include Akkudoktor EOS (kiunit-eos) from the source catalog.
+// Rebuild trigger: EOS manifest was updated; CI validates its public dashboard and private API routing.
