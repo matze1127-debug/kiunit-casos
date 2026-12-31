@@ -99,6 +99,23 @@ jobs:
           assert paperless_env.get("PAPERLESS_AI_ENABLED") == "true"
           assert paperless_env.get("PAPERLESS_AI_LLM_BACKEND") == "ollama"
           assert paperless_env.get("PAPERLESS_AI_LLM_ENDPOINT") == ollama_url
+
+          def all_env_for(app_id):
+              values = {}
+              for doc in parsed[app_id]:
+                  pod = doc.get("spec", {}).get("template", {}).get("spec", {})
+                  for container in pod.get("containers", []):
+                      values.update({e["name"]: e.get("value") for e in container.get("env", []) if "value" in e})
+              return values
+
+          agent_zero_env = all_env_for("kiunit-agent-zero")
+          assert agent_zero_env.get("A0_SET_chat_model_provider") == "ollama"
+          assert agent_zero_env.get("A0_SET_chat_model_name") == "qwen3:4b"
+          assert agent_zero_env.get("A0_SET_chat_model_api_base") == ollama_url
+          langflow_env = all_env_for("kiunit-langflow")
+          assert langflow_env.get("OLLAMA_BASE_URL") == ollama_url
+          khoj_env = all_env_for("kiunit-khoj")
+          assert khoj_env.get("OPENAI_BASE_URL") == ollama_url + "/v1/"
           print(f"VALID: {len(files)} CasOS templates; {report['draft']} drafts; {report['warning_count']} warnings.")
           PY
       - name: Publish generated templates and report
