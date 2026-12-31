@@ -9,7 +9,7 @@
     "url": "https://nodered.org",
     "gitRepo": "https://nodered.org",
     "author": "KI Unit",
-    "description": "Open-Source-Workfloweditor für HTTP, MQTT, Geräte- und Unternehmensschnittstellen mit abgesichertem Editor und HTTP-Endpunkten.",
+    "description": "Open-Source-Workfloweditor; Ollama-API-Adresse wird beim One-Click-Start als Umgebungsvariable bereitgestellt. HTTP-Request-/Ollama-Nodes müssen im Flow eingerichtet werden.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -45,6 +45,11 @@
         "type": "string",
         "required": false,
         "default": "Europe/Berlin"
+      },
+      "ollama_base_url": {
+        "description": "Configuration OLLAMA_BASE_URL",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -154,6 +159,10 @@
               {
                 "name": "TZ",
                 "value": "Europe/Berlin"
+              },
+              {
+                "name": "OLLAMA_BASE_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
