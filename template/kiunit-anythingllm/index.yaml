@@ -142,8 +142,8 @@
             "imagePullPolicy": "IfNotPresent",
             "resources": {
               "requests": {
-                "cpu": "100m",
-                "memory": "128Mi"
+                "cpu": "0.5",
+                "memory": "512Mi"
               }
             },
             "env": [

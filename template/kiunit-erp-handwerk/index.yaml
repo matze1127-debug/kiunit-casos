@@ -9,7 +9,7 @@
     "url": "https://github.com/Winfo2024Kuhn/ERP-System-fuer-Handwerksbetriebe",
     "gitRepo": "https://github.com/Winfo2024Kuhn/ERP-System-fuer-Handwerksbetriebe",
     "author": "KI Unit",
-    "description": "Handwerksangebote, Projekte, Zeiterfassung, Rechnungen. Upstream Java/Spring + React mit PostgreSQL 16; Container-Image wird aus dem Original-Dockerfile gebaut.",
+    "description": "Handwerksangebote, Projekte, Zeiterfassung, Rechnungen. Upstream Java/Spring + React; OCI-Image aus Quellcode noch zu bauen.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -24,7 +24,15 @@
         "type": "string",
         "value": "kiunit-erp-handwerk-${{ random(8) }}"
       },
-      "postgres_password": {
+      "mariadb_root_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "mariadb_password": {
+        "type": "string",
+        "value": "${{ random(32) }}"
+      },
+      "app_secret": {
         "type": "string",
         "value": "${{ random(32) }}"
       }
@@ -47,7 +55,9 @@
   },
   "type": "Opaque",
   "stringData": {
-    "POSTGRES_PASSWORD": "${{ defaults.postgres_password }}"
+    "MARIADB_ROOT_PASSWORD": "${{ defaults.mariadb_root_password }}",
+    "MARIADB_PASSWORD": "${{ defaults.mariadb_password }}",
+    "APP_SECRET": "${{ defaults.app_secret }}"
   }
 }
 ---
@@ -123,7 +133,7 @@
         "containers": [
           {
             "name": "app",
-            "image": "ghcr.io/matze1127-debug/kiunit-erp-handwerk:latest",
+            "image": "ghcr.io/REPLACE_OWNER/kiunit-erp-handwerk:BUILD_REQUIRED",
             "imagePullPolicy": "IfNotPresent",
             "resources": {
               "requests": {
@@ -133,29 +143,51 @@
             },
             "env": [
               {
-                "name": "APP_DB_URL",
-                "value": "jdbc:postgresql://${{ defaults.app_name }}-database:5432/kalkulationsprogramm_db"
-              },
-              {
-                "name": "APP_DB_USER",
-                "value": "erp_user"
-              },
-              {
-                "name": "APP_DB_PASS",
+                "name": "MARIADB_ROOT_PASSWORD",
                 "valueFrom": {
                   "secretKeyRef": {
                     "name": "${{ defaults.app_name }}-secrets",
-                    "key": "POSTGRES_PASSWORD"
+                    "key": "MARIADB_ROOT_PASSWORD"
                   }
                 }
               },
               {
-                "name": "TZ",
-                "value": "Europe/Berlin"
+                "name": "MARIADB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MARIADB_PASSWORD"
+                  }
+                }
               },
               {
-                "name": "SPRING_PROFILES_ACTIVE",
-                "value": "docker"
+                "name": "APP_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "APP_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "MARIADB_DATABASE",
+                "value": "handwerk"
+              },
+              {
+                "name": "MARIADB_USER",
+                "value": "handwerk"
+              },
+              {
+                "name": "SPRING_DATASOURCE_URL",
+                "value": "jdbc:mariadb://${{ defaults.app_name }}-database:3306/handwerk"
+              },
+              {
+                "name": "SPRING_DATASOURCE_USERNAME",
+                "value": "handwerk"
+              },
+              {
+                "name": "TZ",
+                "value": "Europe/Berlin"
               }
             ],
             "ports": [
@@ -168,13 +200,7 @@
             "volumeMounts": [
               {
                 "name": "data",
-                "mountPath": "/app/uploads",
-                "subPath": "uploads"
-              },
-              {
-                "name": "data",
-                "mountPath": "/app/logs",
-                "subPath": "logs"
+                "mountPath": "/app/data"
               }
             ],
             "readinessProbe": {
@@ -199,18 +225,6 @@
             "persistentVolumeClaim": {
               "claimName": "${{ defaults.app_name }}-data"
             }
-          }
-        ],
-        "initContainers": [
-          {
-            "name": "wait-for-postgres",
-            "image": "postgres:16",
-            "imagePullPolicy": "IfNotPresent",
-            "command": [
-              "sh",
-              "-c",
-              "until pg_isready -h ${{ defaults.app_name }}-database -p 5432 -U erp_user -d kalkulationsprogramm_db; do echo waiting for postgres; sleep 2; done"
-            ]
           }
         ]
       }
@@ -322,7 +336,7 @@
         "containers": [
           {
             "name": "database",
-            "image": "postgres:16",
+            "image": "mariadb:11.4",
             "imagePullPolicy": "IfNotPresent",
             "resources": {
               "requests": {
@@ -332,25 +346,47 @@
             },
             "env": [
               {
-                "name": "POSTGRES_DB",
-                "value": "kalkulationsprogramm_db"
-              },
-              {
-                "name": "POSTGRES_USER",
-                "value": "erp_user"
-              },
-              {
-                "name": "POSTGRES_PASSWORD",
+                "name": "MARIADB_ROOT_PASSWORD",
                 "valueFrom": {
                   "secretKeyRef": {
                     "name": "${{ defaults.app_name }}-secrets",
-                    "key": "POSTGRES_PASSWORD"
+                    "key": "MARIADB_ROOT_PASSWORD"
                   }
                 }
               },
               {
-                "name": "POSTGRES_INITDB_ARGS",
-                "value": "--encoding=UTF8"
+                "name": "MARIADB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "MARIADB_PASSWORD"
+                  }
+                }
+              },
+              {
+                "name": "APP_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "APP_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "MARIADB_DATABASE",
+                "value": "handwerk"
+              },
+              {
+                "name": "MARIADB_USER",
+                "value": "handwerk"
+              },
+              {
+                "name": "SPRING_DATASOURCE_URL",
+                "value": "jdbc:mariadb://${{ defaults.app_name }}-database:3306/handwerk"
+              },
+              {
+                "name": "SPRING_DATASOURCE_USERNAME",
+                "value": "handwerk"
               },
               {
                 "name": "TZ",
@@ -359,40 +395,17 @@
             ],
             "ports": [
               {
-                "name": "p5432",
-                "containerPort": 5432,
+                "name": "p3306",
+                "containerPort": 3306,
                 "protocol": "TCP"
               }
             ],
             "volumeMounts": [
               {
                 "name": "database",
-                "mountPath": "/var/lib/postgresql/data"
+                "mountPath": "/var/lib/mysql"
               }
-            ],
-            "readinessProbe": {
-              "exec": {
-                "command": [
-                  "sh",
-                  "-c",
-                  "pg_isready -U erp_user -d kalkulationsprogramm_db"
-                ]
-              },
-              "periodSeconds": 10,
-              "timeoutSeconds": 5,
-              "retries": 10
-            },
-            "livenessProbe": {
-              "exec": {
-                "command": [
-                  "sh",
-                  "-c",
-                  "pg_isready -U erp_user -d kalkulationsprogramm_db"
-                ]
-              },
-              "periodSeconds": 30,
-              "timeoutSeconds": 5
-            }
+            ]
           }
         ],
         "volumes": [
@@ -424,9 +437,9 @@
     },
     "ports": [
       {
-        "name": "p5432",
-        "port": 5432,
-        "targetPort": "p5432",
+        "name": "p3306",
+        "port": 3306,
+        "targetPort": "p3306",
         "protocol": "TCP"
       }
     ]
@@ -450,6 +463,6 @@
     "displayType": "normal",
     "name": "ERP-Handwerk",
     "type": "link",
-    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-erp-kalkulationsprogramm_db/icon.png"
+    "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-erp-handwerk/icon.png"
   }
 }

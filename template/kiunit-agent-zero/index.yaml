@@ -313,21 +313,7 @@
                 "name": "data",
                 "mountPath": "/a0/usr"
               }
-            ],
-            "readinessProbe": {
-              "tcpSocket": {
-                "port": 8080
-              },
-              "periodSeconds": 30,
-              "initialDelaySeconds": 60
-            },
-            "livenessProbe": {
-              "tcpSocket": {
-                "port": 8080
-              },
-              "periodSeconds": 30,
-              "initialDelaySeconds": 60
-            }
+            ]
           }
         ],
         "volumes": [

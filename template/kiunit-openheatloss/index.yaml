@@ -9,7 +9,7 @@
     "url": "https://github.com/OpenHeatLoss/OpenHeatLoss",
     "gitRepo": "https://github.com/OpenHeatLoss/OpenHeatLoss",
     "author": "KI Unit",
-    "description": "Heizlast/Waermepumpe nach britischer BS EN 12831/CIBSE-Praxis. Deutsche Normberechnung nicht bescheinigt. Container-Image wird aus dem offiziellen Upstream-Dockerfile gebaut.",
+    "description": "Heizlast/Waermepumpe nach britischer BS EN 12831/CIBSE-Praxis. Deutsche Normberechnung nicht bescheinigt. Eigenes Image aus Upstream-Dockerfile bauen.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -106,15 +106,12 @@
         "containers": [
           {
             "name": "app",
-            "image": "ghcr.io/matze1127-debug/kiunit-openheatloss:latest",
+            "image": "ghcr.io/REPLACE_OWNER/kiunit-openheatloss:BUILD_REQUIRED",
             "imagePullPolicy": "IfNotPresent",
             "resources": {
               "requests": {
-                "cpu": "250m",
-                "memory": "512Mi"
-              },
-              "limits": {
-                "memory": "2Gi"
+                "cpu": "100m",
+                "memory": "128Mi"
               }
             },
             "env": [
@@ -137,8 +134,20 @@
                 }
               },
               {
+                "name": "POSTGRES_DB",
+                "value": "openheatloss"
+              },
+              {
+                "name": "POSTGRES_USER",
+                "value": "openheatloss"
+              },
+              {
                 "name": "DATABASE_URL",
                 "value": "postgresql://openheatloss:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openheatloss"
+              },
+              {
+                "name": "PGDATA",
+                "value": "/var/lib/postgresql/data/pgdata"
               },
               {
                 "name": "PORT",
@@ -147,10 +156,6 @@
               {
                 "name": "NODE_ENV",
                 "value": "production"
-              },
-              {
-                "name": "APP_URL",
-                "value": "https://${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}"
               }
             ],
             "ports": [
@@ -177,19 +182,7 @@
             }
           }
         ],
-        "volumes": [],
-        "initContainers": [
-          {
-            "name": "wait-for-postgres",
-            "image": "postgres:17-alpine",
-            "imagePullPolicy": "IfNotPresent",
-            "command": [
-              "sh",
-              "-c",
-              "until pg_isready -h ${{ defaults.app_name }}-database -p 5432 -U openheatloss -d openheatloss; do echo waiting for postgres; sleep 2; done"
-            ]
-          }
-        ]
+        "volumes": []
       }
     }
   }
@@ -304,10 +297,7 @@
             "resources": {
               "requests": {
                 "cpu": "100m",
-                "memory": "256Mi"
-              },
-              "limits": {
-                "memory": "1Gi"
+                "memory": "128Mi"
               }
             },
             "env": [
@@ -321,6 +311,15 @@
                 }
               },
               {
+                "name": "JWT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "${{ defaults.app_name }}-secrets",
+                    "key": "JWT_SECRET"
+                  }
+                }
+              },
+              {
                 "name": "POSTGRES_DB",
                 "value": "openheatloss"
               },
@@ -329,8 +328,20 @@
                 "value": "openheatloss"
               },
               {
+                "name": "DATABASE_URL",
+                "value": "postgresql://openheatloss:$(POSTGRES_PASSWORD)@${{ defaults.app_name }}-database:5432/openheatloss"
+              },
+              {
                 "name": "PGDATA",
                 "value": "/var/lib/postgresql/data/pgdata"
+              },
+              {
+                "name": "PORT",
+                "value": "3000"
+              },
+              {
+                "name": "NODE_ENV",
+                "value": "production"
               }
             ],
             "ports": [
@@ -345,30 +356,7 @@
                 "name": "database",
                 "mountPath": "/var/lib/postgresql/data"
               }
-            ],
-            "readinessProbe": {
-              "exec": {
-                "command": [
-                  "sh",
-                  "-c",
-                  "pg_isready -U openheatloss -d openheatloss"
-                ]
-              },
-              "periodSeconds": 10,
-              "timeoutSeconds": 5,
-              "retries": 10
-            },
-            "livenessProbe": {
-              "exec": {
-                "command": [
-                  "sh",
-                  "-c",
-                  "pg_isready -U openheatloss -d openheatloss"
-                ]
-              },
-              "periodSeconds": 30,
-              "timeoutSeconds": 5
-            }
+            ]
           }
         ],
         "volumes": [
