@@ -1,13 +1,17 @@
 name: Build KI Unit CasOS catalog
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "adapter/**"
+      - ".github/workflows/build-catalog.yml"
   schedule:
     - cron: "23 3 * * *"
 permissions:
   contents: write
 concurrency:
   group: kiunit-catalog-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -60,5 +64,6 @@ jobs:
             echo "No generated catalog changes."
           else
             git commit -m "Build KI Unit CasOS catalog from all source manifests"
+            git pull --rebase origin main
             git push
           fi
