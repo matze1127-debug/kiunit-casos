@@ -97,6 +97,7 @@ function buildTemplate(m,dir,files){
    ctr.readinessProbe=probe;ctr.livenessProbe={...probe};
   }
   const pod={automountServiceAccountToken:false,containers:[ctr],volumes:pvols};
+  if(c.terminationGracePeriodSeconds!==undefined)pod.terminationGracePeriodSeconds=Number(c.terminationGracePeriodSeconds);
   if(c.securityContext)ctr.securityContext=c.securityContext;
   if(c.podSecurityContext)pod.securityContext=c.podSecurityContext;
   const labels={"app.kubernetes.io/instance":app,"app.kubernetes.io/name":n};
