@@ -11,6 +11,9 @@ This repository is the **CasOS-compatible output** of the KI Unit catalog. The u
 - CasOS `App` resources: **104/105** (the internal Grafana MCP service has no public ingress and therefore no clickable app link)
 - Akkudoktor EOS is included as `kiunit-eos`: official image, internal REST API, public TLS dashboard, per-installation session secret and persistent `/data` volume. Runtime testing is still pending.
 - HaVeWa / Hausverwaltung is included as `kiunit-havewa`: https://github.com/fgilde/hausverwaltung
+- CasOS Ollama is pre-wired by default in four apps: Open WebUI, AnythingLLM (chat + embeddings), Paperless-AI (chat + RAG embeddings) and Paperless-ngx built-in AI. They use the internal service `ai-hxclg2-ollama.default.svc.cluster.local:11434`, chat model `qwen3:4b`, and embedding model `nomic-embed-text:latest` where applicable. No Ollama port is exposed publicly.
+- Other model-capable apps (Hermes, Vane/Perplexica, Agent Zero, Langflow, AutoGen Studio, Khoj, n8n and Node-RED) support Ollama or its OpenAI-compatible API, but their provider/workflow setup is still performed inside each app. Hermes additionally needs a 64k context configuration for supported agent operation; the current local profile was last recorded at 16k, so it is deliberately not auto-forced.
+- Apps such as EOS, Docling, Kokoro Web and the current Qdrant MCP template are not general chat-model clients; they are not automatically wired to Ollama.
 
 ## Build
 
