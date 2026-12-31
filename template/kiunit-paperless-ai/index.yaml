@@ -9,7 +9,7 @@
     "url": "https://github.com/clusterzx/paperless-ai",
     "gitRepo": "https://github.com/clusterzx/paperless-ai",
     "author": "KI Unit",
-    "description": "Lokale KI-Ergänzung für Paperless-ngx: Dokumentenanalyse, Klassifikation und Suche mit einem eigenen Modellserver. Paperless-Verbindung, API-Token und KI-Anbieter werden ausschließlich im geschützten nativen Setup bzw. in den App-Einstellungen eingerichtet.",
+    "description": "Lokale KI-Ergänzung für Paperless-ngx, beim One-Click-Start mit CasOS-Ollama verbunden (qwen3:4b; Embeddings nomic-embed-text:latest). Paperless-URL und API-Token werden nach dem Start eingetragen.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -35,6 +35,56 @@
         "type": "string",
         "required": false,
         "default": "admin"
+      },
+      "ai_provider": {
+        "description": "Configuration AI_PROVIDER",
+        "type": "string",
+        "required": false
+      },
+      "ollama_api_url": {
+        "description": "Configuration OLLAMA_API_URL",
+        "type": "string",
+        "required": false
+      },
+      "ollama_model": {
+        "description": "Configuration OLLAMA_MODEL",
+        "type": "string",
+        "required": false
+      },
+      "ollama_num_ctx": {
+        "description": "Configuration OLLAMA_NUM_CTX",
+        "type": "string",
+        "required": false
+      },
+      "ollama_think": {
+        "description": "Configuration OLLAMA_THINK",
+        "type": "string",
+        "required": false
+      },
+      "rag_enabled": {
+        "description": "Configuration RAG_ENABLED",
+        "type": "string",
+        "required": false
+      },
+      "rag_embedding_provider": {
+        "description": "Configuration RAG_EMBEDDING_PROVIDER",
+        "type": "string",
+        "required": false
+      },
+      "rag_embedding_model": {
+        "description": "Configuration RAG_EMBEDDING_MODEL",
+        "type": "string",
+        "required": false
+      },
+      "paperless_api_url": {
+        "description": "Configuration PAPERLESS_API_URL",
+        "type": "string",
+        "required": false
+      },
+      "paperless_api_token": {
+        "description": "Configuration PAPERLESS_API_TOKEN",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -133,6 +183,38 @@
               {
                 "name": "KIUNIT_WEB_USER",
                 "value": "admin"
+              },
+              {
+                "name": "AI_PROVIDER",
+                "value": "ollama"
+              },
+              {
+                "name": "OLLAMA_API_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
+              },
+              {
+                "name": "OLLAMA_MODEL",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "OLLAMA_NUM_CTX",
+                "value": "16384"
+              },
+              {
+                "name": "OLLAMA_THINK",
+                "value": "off"
+              },
+              {
+                "name": "RAG_ENABLED",
+                "value": "yes"
+              },
+              {
+                "name": "RAG_EMBEDDING_PROVIDER",
+                "value": "ollama"
+              },
+              {
+                "name": "RAG_EMBEDDING_MODEL",
+                "value": "nomic-embed-text:latest"
               }
             ],
             "ports": [
@@ -299,6 +381,38 @@
               {
                 "name": "KIUNIT_WEB_USER",
                 "value": "admin"
+              },
+              {
+                "name": "AI_PROVIDER",
+                "value": "ollama"
+              },
+              {
+                "name": "OLLAMA_API_URL",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
+              },
+              {
+                "name": "OLLAMA_MODEL",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "OLLAMA_NUM_CTX",
+                "value": "16384"
+              },
+              {
+                "name": "OLLAMA_THINK",
+                "value": "off"
+              },
+              {
+                "name": "RAG_ENABLED",
+                "value": "yes"
+              },
+              {
+                "name": "RAG_EMBEDDING_PROVIDER",
+                "value": "ollama"
+              },
+              {
+                "name": "RAG_EMBEDDING_MODEL",
+                "value": "nomic-embed-text:latest"
               }
             ],
             "ports": [

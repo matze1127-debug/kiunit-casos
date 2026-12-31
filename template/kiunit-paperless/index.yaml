@@ -9,7 +9,7 @@
     "url": "https://github.com/paperless-ngx/paperless-ngx",
     "gitRepo": "https://github.com/paperless-ngx/paperless-ngx",
     "author": "KI Unit",
-    "description": "Dokumentenarchiv mit OCR, Volltextsuche, Tags, Korrespondenten und automatischem Posteingang.",
+    "description": "Dokumentenarchiv mit OCR, Volltextsuche, Tags und automatischem Posteingang. Die optionale integrierte KI-Funktion ist beim One-Click-Start mit CasOS-Ollama (qwen3:4b) verbunden.",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -48,6 +48,26 @@
         "type": "string",
         "required": false,
         "default": "admin"
+      },
+      "paperless_ai_enabled": {
+        "description": "Configuration PAPERLESS_AI_ENABLED",
+        "type": "string",
+        "required": false
+      },
+      "paperless_ai_llm_backend": {
+        "description": "Configuration PAPERLESS_AI_LLM_BACKEND",
+        "type": "string",
+        "required": false
+      },
+      "paperless_ai_llm_model": {
+        "description": "Configuration PAPERLESS_AI_LLM_MODEL",
+        "type": "string",
+        "required": false
+      },
+      "paperless_ai_llm_endpoint": {
+        "description": "Configuration PAPERLESS_AI_LLM_ENDPOINT",
+        "type": "string",
+        "required": false
       }
     },
     "draft": false,
@@ -316,6 +336,22 @@
               {
                 "name": "PAPERLESS_ADMIN_USER",
                 "value": "admin"
+              },
+              {
+                "name": "PAPERLESS_AI_ENABLED",
+                "value": "true"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_BACKEND",
+                "value": "ollama"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_MODEL",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_ENDPOINT",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
@@ -581,6 +617,22 @@
               {
                 "name": "PAPERLESS_ADMIN_USER",
                 "value": "admin"
+              },
+              {
+                "name": "PAPERLESS_AI_ENABLED",
+                "value": "true"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_BACKEND",
+                "value": "ollama"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_MODEL",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_ENDPOINT",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [
@@ -753,6 +805,22 @@
               {
                 "name": "PAPERLESS_ADMIN_USER",
                 "value": "admin"
+              },
+              {
+                "name": "PAPERLESS_AI_ENABLED",
+                "value": "true"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_BACKEND",
+                "value": "ollama"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_MODEL",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "PAPERLESS_AI_LLM_ENDPOINT",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
               }
             ],
             "ports": [

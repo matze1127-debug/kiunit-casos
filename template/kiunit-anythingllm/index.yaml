@@ -9,7 +9,7 @@
     "url": "https://github.com/mintplex-labs/anything-llm",
     "gitRepo": "https://github.com/mintplex-labs/anything-llm",
     "author": "KI Unit",
-    "description": "Lokaler Dokumentenchat mit Arbeitsbereichen, integrierter SQLite-/LanceDB-Speicherung und MCP-Client. Modellanbieter und Modell werden im nativen Ersteinrichtungsassistenten oder in den App-Einstellungen ausgewählt.",
+    "description": "Lokaler Dokumentenchat, beim One-Click-Start automatisch mit CasOS-Ollama für Chat und Embeddings verbunden (qwen3:4b und nomic-embed-text:latest).",
     "templateType": "inline",
     "locale": "de",
     "categories": [
@@ -41,7 +41,48 @@
         "value": "${{ random(32) }}"
       }
     },
-    "inputs": {},
+    "inputs": {
+      "llm_provider": {
+        "description": "Configuration LLM_PROVIDER",
+        "type": "string",
+        "required": false
+      },
+      "ollama_base_path": {
+        "description": "Configuration OLLAMA_BASE_PATH",
+        "type": "string",
+        "required": false
+      },
+      "ollama_model_pref": {
+        "description": "Configuration OLLAMA_MODEL_PREF",
+        "type": "string",
+        "required": false
+      },
+      "ollama_model_token_limit": {
+        "description": "Configuration OLLAMA_MODEL_TOKEN_LIMIT",
+        "type": "string",
+        "required": false
+      },
+      "embedding_engine": {
+        "description": "Configuration EMBEDDING_ENGINE",
+        "type": "string",
+        "required": false
+      },
+      "embedding_base_path": {
+        "description": "Configuration EMBEDDING_BASE_PATH",
+        "type": "string",
+        "required": false
+      },
+      "embedding_model_pref": {
+        "description": "Configuration EMBEDDING_MODEL_PREF",
+        "type": "string",
+        "required": false
+      },
+      "embedding_model_max_chunk_length": {
+        "description": "Configuration EMBEDDING_MODEL_MAX_CHUNK_LENGTH",
+        "type": "string",
+        "required": false
+      }
+    },
     "draft": false,
     "readme": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-anythingllm/README.md",
     "icon": "https://raw.githubusercontent.com/matze1127-debug/ki-unit-insula-100/main/kiunit-anythingllm/icon.png"
@@ -197,11 +238,39 @@
               },
               {
                 "name": "EMBEDDING_ENGINE",
-                "value": "native"
+                "value": "ollama"
               },
               {
                 "name": "VECTOR_DB",
                 "value": "lancedb"
+              },
+              {
+                "name": "LLM_PROVIDER",
+                "value": "ollama"
+              },
+              {
+                "name": "OLLAMA_BASE_PATH",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
+              },
+              {
+                "name": "OLLAMA_MODEL_PREF",
+                "value": "qwen3:4b"
+              },
+              {
+                "name": "OLLAMA_MODEL_TOKEN_LIMIT",
+                "value": "16384"
+              },
+              {
+                "name": "EMBEDDING_BASE_PATH",
+                "value": "http://ai-hxclg2-ollama.default.svc.cluster.local:11434"
+              },
+              {
+                "name": "EMBEDDING_MODEL_PREF",
+                "value": "nomic-embed-text:latest"
+              },
+              {
+                "name": "EMBEDDING_MODEL_MAX_CHUNK_LENGTH",
+                "value": "8192"
               }
             ],
             "ports": [
